@@ -141,7 +141,6 @@ const cov=(p,c='w-full h-full object-cover')=>p.cover?`<img src="${esc(p.cover)}
 window.fb=el=>{if(el.dataset.f){const f=el.dataset.f;el.dataset.f='';el.src=f;return}el.outerHTML=fbDiv(+el.dataset.i,el.dataset.t,el.className)};
 
 /* ---------- 18-archetype vibe engine ---------- */
-/* [name, emoji, blurb, aura colors, genre weights, signature combos] */
 const AR=[
 ['Isekai Strategist','🗡️','You chart new worlds and conquer them with a plan.',['#34d399','#22d3ee'],{Fantasy:1,Adventure:1},[['Fantasy','Adventure']]],
 ['Mastermind Tactician','🧠','Three moves ahead, always. Plot twists are your comfort food.',['#a855f7','#ec4899'],{Psychological:1.5,Thriller:1.2,Mystery:.8},[['Psychological','Thriller']]],
@@ -162,11 +161,11 @@ const AR=[
 ['Dark Fantasy Drifter','🐺','Grim worlds, sharp blades, and beauty in the ruins.',['#be123c','#0f766e'],{Fantasy:.8,Horror:.8,Psychological:.4},[['Fantasy','Horror']]],
 ['Genre Chameleon','🦎','Your taste has no borders, and you refuse to pick a lane.',['#22d3ee','#a78bfa'],{},[]]
 ];
-const GW={Action:.35,Drama:.45,Comedy:.7,Adventure:.7,Fantasy:.9}; /* down-weight ultra-common genres */
+const GW={Action:.35,Drama:.45,Comedy:.7,Adventure:.7,Fantasy:.9};
 function score(a,sh,c){
  const[nm,,,,w,cb]=a;let s=0;
  for(const g in w)s+=(sh[g]||0)*w[g]*(GW[g]||1);
- cb.forEach(([x,y])=>s+=Math.min(sh[x]||0,sh[y]||0)*3); /* signature-combo boost */
+ cb.forEach(([x,y])=>s+=Math.min(sh[x]||0,sh[y]||0)*3);
  if(nm==='Nostalgic Veteran')s=c.er&&+c.er.dec.slice(0,4)<2010?1.3:0;
  if(nm==='Hype Optimist')s=c.rated&&c.mean>=84?1+(c.mean-84)/6:0;
  if(nm==='Picky Critic')s=c.rated&&c.mean<72?1+(72-c.mean)/8:0;
@@ -258,7 +257,6 @@ async function search(q){
 $('#res').addEventListener('click',e=>{
  const b=e.target.closest('[data-add]');if(!b)return;const p=R[b.dataset.add];
  if(picks.some(x=>x.id===p.id))return toast('Already in your picks');
- 
  picks.push(p);renderPicks();
 });
 function renderPicks(){
@@ -291,11 +289,11 @@ const SAMPLE=[
 $('#sample').onclick=async()=>{
  const b=$('#sample'),data=SAMPLE.map(p=>({...p}));b.disabled=true;
  analyze(data,null);$('#meta').textContent='Sample profile · loading cover art…';
- try{ /* fetch covers, preload them (extraLarge → large), then swap in cleanly */
+ try{
   const d=await gql(`query($ids:[Int]){Page(perPage:9){media(id_in:$ids,type:ANIME){${M}}}}`,{ids:data.map(p=>p.id)});
   d.Page.media.forEach(m=>{const p=data.find(x=>x.id===m.id);if(p){const n=norm(m);p.cover=n.cover;p.alt=n.alt}});
   const ims=await Promise.all(data.map(p=>loadImg([p.cover,p.alt])));
-  data.forEach((p,i)=>{if(ims[i])p.cover=ims[i].orig}); /* never wipe cover/alt if a CORS preload fails */
+  data.forEach((p,i)=>{if(ims[i])p.cover=ims[i].orig});
   if(S&&S.all===data)renderResult();
  }catch(e){}
  if(S&&S.all===data)$('#meta').textContent='Sample profile';
@@ -339,9 +337,9 @@ function closeStory(){clearInterval(tm);$('#story').classList.replace('flex','hi
 if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(r,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
 const ua=navigator.userAgent,inApp=/Instagram|FBAN|FBAV|Line|Snapchat/i.test(ua),mobile=/Android|iPhone|iPad|iPod/i.test(ua)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
 let sel=5,VC=null;
-/* Canvas/video loading: CORS-enabled, and routed through the Cloudflare image proxy on *.pages.dev */
+/* Canvas/video image loader: tries direct AniList with ?cors=1 cache-buster first, then wsrv.nl, then /img */
 const loadImg=urls=>new Promise(r=>{const raw=[].concat(urls).filter(Boolean),l=[];
- raw.forEach(u=>{if(/^https?:\/\//.test(u)){l.push(u+(u.includes('?')?'&':'?')+'cors=1');l.push('https://wsrv.nl/?url='+encodeURIComponent(u)+'&w=450&output=jpg')}else l.push(u)});
+ raw.forEach(u=>{if(/^https?:\/\//.test(u)){l.push(u+(u.includes('?')?'&':'?')+'cors=1');l.push('https://wsrv.nl/?url='+encodeURIComponent(u)+'&w=450&output=jpg');l.push('/img?url='+encodeURIComponent(u))}else l.push(u)});
  if(!l.length)return r(null);let k=0,done=false;
  const fin=v=>{if(!done){done=true;r(v)}};
  const t=()=>{if(k>=l.length)return fin(null);const i=new Image();i.crossOrigin='anonymous';i.onload=()=>{i.orig=raw[0];fin(i)};i.onerror=()=>{k++;t()};i.src=l[k]};
@@ -378,7 +376,7 @@ function drawSlide(c,w,h,idx,p,im){
  if(idx===0){
   const av=s.imp&&s.imp.u&&s.imp.u.avatar&&s.imp.u.avatar.large,dy=av?14:0;
   A(seg(p,0,.2),()=>{lab('YOUR ANIME DNA',av?31:36);if(s.imp)fit('@'+s.imp.u.name,50,av?38.5:44.5,4.4,84,'#f1f1f7','center',600)});
-  if(av)A(seg(p,.02,.25),()=>{ /* glowing circular avatar (initial-letter fallback if the image is blocked) */
+  if(av)A(seg(p,.02,.25),()=>{
    const cx=50*u,cy=51*u,R=8*u,m=im&&im.a;glow(50,51,24,a,.55);
    c.save();c.beginPath();c.arc(cx,cy,R,0,7);c.clip();
    if(m){const k=Math.max(2*R/m.width,2*R/m.height);c.drawImage(m,cx-m.width*k/2,cy-m.height*k/2,m.width*k,m.height*k)}
@@ -427,8 +425,6 @@ function drawSlide(c,w,h,idx,p,im){
    let px=0,py=y+3.5;
    [`⏱ ${hrs(s.mins)}h`,`🎬 ${s.studio}`,`📅 ${s.era?s.era.dec:'—'}`,`${r.e} ${r.n}`].forEach(t=>{F(500,3.1,'Inter');const ww=c.measureText(t).width/u+4.4;if(px+ww>88){px=0;py+=7}pill(t,6+px,py,3.1);px+=ww+1.6});
    pb=py+5.8});
-  /* grid is sized to the space left below the pills, so nothing can overlap */
-  /* 9+ → 3×3, 7–8 → 4×2, 5–6 → 3×2; rows centered, grid centered in the space below the pills */
   const n=s.picks.length,cols=n>=9?3:n>=7?4:3,rows=Math.ceil(n/cols),cw=(88-2*(cols-1))/cols,top=pb+3,room=164-top,
    ch=Math.min(cw*(n>=9?1.1:1.5),(room-2*(rows-1))/rows),gy=top+(room-(rows*ch+2*(rows-1)))/2;
   s.picks.forEach((o,i)=>{const row=Math.floor(i/cols),rc=Math.min(cols,n-row*cols),x=6+(88-(rc*cw+2*(rc-1)))/2+(i%cols)*(cw+2),y=gy+row*(ch+2),k=seg(p,.05+i*.03,.3+i*.03);cover(o,im&&im[i],x,y,cw,ch,k);
@@ -477,7 +473,6 @@ async function shareSlide(i){
 
 /* ---------- video export (requestAnimationFrame): one slide = 5s, full reel = 24s ---------- */
 const MT=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm'];
-/* pre-scale covers once to 180×260 so drawSlide never resizes huge images per frame */
 const small=m=>{if(!m)return null;const k=document.createElement('canvas');k.width=180;k.height=260;const q=k.getContext('2d'),f=Math.max(180/m.width,260/m.height);q.drawImage(m,(180-m.width*f)/2,(260-m.height*f)/2,m.width*f,m.height*f);return k};
 const smallImgs=im=>{const r=im.map(small);r.s=(im.s||[]).map(small);r.e=(im.e||[]).map(small);r.a=im.a;return r};
 let LV=null;
@@ -504,7 +499,7 @@ async function exportVideo(mode){
   rec.start(250);const t0=performance.now();
   let nxt=0;
   const frame=()=>{const now=performance.now(),e=now-t0;
-   if(e<dur&&e<nxt-4){raf=requestAnimationFrame(frame);return} /* fixed 24fps timestep */
+   if(e<dur&&e<nxt-4){raf=requestAnimationFrame(frame);return}
    nxt=e-nxt>125?e+41.67:nxt+41.67;const k=Math.min(e,dur-1),sl=single?idx:Math.floor(k/per),pct=Math.round(Math.min(e,dur)/dur*100);
    try{drawSlide(c,720,1280,sl,(k%per)/per,im)}catch(x){}
    const vp=$('#vp');if(vp){vp.textContent=single?`Rendering Slide ${idx+1} Video… (${pct}%)`:`Rendering Wrapped Video… Slide ${sl+1}/6 (${pct}%)`;$('#vb').style.width=pct+'%'}
@@ -521,7 +516,7 @@ async function exportVideo(mode){
  await saveBlob(blob,name);
 }
 
-/* ---------- Story fit: scale slide content so it never touches #sbar (short phones) ---------- */
+/* ---------- Story fit ---------- */
 function fitSlide(){
  const sl=$('#sl').firstElementChild;if(!sl)return;
  let w=sl.firstElementChild;
@@ -533,7 +528,7 @@ function fitSlide(){
 }
 addEventListener('resize',()=>{if(!$('#story').classList.contains('hidden'))fitSlide()});
 
-/* ---------- Quick-tap popular chips (data embedded, covers fetched in background) ---------- */
+/* ---------- Quick-tap popular chips ---------- */
 const CH=[
  [20,'Naruto',['Action','Adventure','Comedy','Fantasy'],220,23,2002,79,'Pierrot'],
  [21,'One Piece',['Action','Adventure','Comedy','Fantasy'],1100,24,1999,88,'Toei Animation'],
@@ -562,7 +557,7 @@ async function chipCovers(){
  if(cvBusy||cvDone)return;cvBusy=true;
  try{const d=await gql(`query($ids:[Int]){Page(perPage:20){media(id_in:$ids,type:ANIME){id coverImage{extraLarge large}}}}`,{ids:CH.map(p=>p.id)});
   d.Page.media.forEach(m=>{const p=CH.find(x=>x.id===m.id),c=m.coverImage||{};if(p&&!p.cover){p.cover=c.extraLarge||c.large||null;p.alt=c.large||''}});
-  cvDone=true;renderPicks();if(S&&S.all.some(a=>CH.includes(a))){const k=sel;renderResult();sel=k;showSel()} /* covers appear without re-clicking Generate */
+  cvDone=true;renderPicks();if(S&&S.all.some(a=>CH.includes(a))){const k=sel;renderResult();sel=k;showSel()}
  }catch(e){}
  cvBusy=false;
 }
@@ -573,7 +568,7 @@ $('#chips').onclick=e=>{
  renderPicks();
 };
 
-/* ---------- Manual-mode estimates (only used for picks, never for AniList imports) ---------- */
+/* ---------- Manual-mode estimates ---------- */
 let MW=null,MR=76;
 $('#mp').onclick=e=>{
  const b=e.target.closest('.tp');if(!b)return;
