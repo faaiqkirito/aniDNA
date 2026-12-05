@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AniDNA — Your Anime Identity Card</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif'],display:['"Space Grotesk"','Inter','sans-serif']}}}}</script>
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+body{background:#09090f;color:#f1f1f7;min-height:100%;font-family:Inter,system-ui,sans-serif;background-image:radial-gradient(600px 400px at 90% -5%,rgba(34,211,238,.13),transparent),radial-gradient(600px 500px at -10% 40%,rgba(167,139,250,.14),transparent);background-attachment:fixed}
+.glass{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);backdrop-filter:blur(14px);border-radius:20px}
+.grad{background:linear-gradient(90deg,#22d3ee,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{border-radius:12px;padding:.7rem 1.1rem;min-height:44px;font-weight:600;font-size:.9rem;transition:.15s;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06)}
+.btn:hover:not(:disabled){background:rgba(255,255,255,.12)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-p{background:linear-gradient(90deg,#06b6d4,#8b5cf6);border:0;color:#fff;box-shadow:0 0 24px rgba(139,92,246,.35)}
+.btn-p:hover:not(:disabled){filter:brightness(1.12);background:linear-gradient(90deg,#06b6d4,#8b5cf6)}
+.inp{width:100%;min-height:44px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:.65rem .9rem;outline:none;color:#fff}
+.inp:focus,.btn:focus-visible,button:focus-visible{outline:2px solid #22d3ee;outline-offset:2px}
+.fb{display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-weight:700;color:rgba(255,255,255,.75)}
+.lab{letter-spacing:.3em;font-size:.85rem;color:#22d3ee;font-weight:700}
+.big{font-family:'Space Grotesk',sans-serif;font-size:6rem;line-height:1;font-weight:700}
+.chip{display:inline-block;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);border-radius:99px;padding:.4rem 1rem;font-size:.95rem;font-weight:600}
+.ib{display:grid;place-items:center;height:2rem;width:2rem;border-radius:.5rem;color:rgba(255,255,255,.6)}
+.ib:hover:not(:disabled){background:rgba(255,255,255,.1);color:#fff}.ib:disabled{opacity:.2}
+.sl{position:absolute;inset:0;padding:76px 24px 100px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+.st{position:relative;animation:fade .6s var(--d,0s) both}
+.bar{height:100%;border-radius:9px;background:linear-gradient(90deg,#22d3ee,#a78bfa);animation:grow 1.1s .4s cubic-bezier(.2,.8,.2,1) both}
+.aura{position:absolute;left:50%;top:50%;width:var(--s,100%);aspect-ratio:1;border-radius:50%;filter:blur(50px);opacity:.6;transform:translate(-50%,-50%);animation:spin 9s linear infinite}
+.shine{overflow:hidden}.shine::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.4) 50%,transparent 65%);transform:translateX(-120%);animation:shine 2.6s 1s infinite}
+@keyframes grow{from{width:0}}
+@keyframes fade{from{opacity:0;transform:translateY(14px)}}
+@keyframes pop{from{opacity:0;transform:scale(.4) rotate(-12deg)}}
+@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes shine{to{transform:translateX(120%)}}
+@keyframes pulse2{50%{opacity:.35}}
+.pl{height:2.25rem;width:2.25rem;border-radius:99px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);font-size:.85rem;font-weight:600}
+.pl.on{background:linear-gradient(90deg,#06b6d4,#8b5cf6);border:0}.pl:disabled{opacity:.4}
+.tp{border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);border-radius:99px;padding:.4rem .8rem;min-height:36px;font-size:.8rem;font-weight:500;transition:.15s}
+.tp:hover{background:rgba(255,255,255,.1)}.tp.on{background:linear-gradient(90deg,#06b6d4,#8b5cf6);border-color:transparent}
+.gold{background:linear-gradient(135deg,#fde047,#f59e0b);color:#422006}
+.sb{min-height:38px;padding:.4rem .5rem;font-size:.78rem}
+.sw{position:relative;width:100%;display:flex;flex-direction:column;align-items:center}
+</style>
+</head>
+<body class="font-sans">
+<main class="mx-auto max-w-5xl px-4 py-8 sm:py-12">
+ <div id="inapp" class="mb-6 hidden items-start gap-3 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-100"><span class="flex-1">Opened inside an app? Tap ⋯ → Open in Chrome/Safari for 1-tap Video &amp; PNG downloads (or hold any slide image to save).</span><button data-act="bclose" class="px-1 text-lg" aria-label="Dismiss">✕</button></div>
+ <header class="mb-10 text-center">
+  <h1 class="font-display text-5xl sm:text-6xl font-bold grad inline-block">AniDNA</h1>
+  <p class="mt-2 text-white/60">Your anime taste, decoded into a Wrapped-style identity card.</p>
+ </header>
+ <div class="grid gap-6 lg:grid-cols-[1.15fr_.85fr] items-start">
+  <section class="glass p-5 sm:p-6 space-y-6">
+   <div>
+    <h2 class="font-display font-bold text-lg">1 · Import your full AniList history</h2>
+    <div class="mt-3 flex gap-3">
+     <input id="user" class="inp" placeholder="AniList username" autocomplete="off" aria-label="AniList username">
+     <button id="imp" class="btn btn-p shrink-0 px-5">Import</button>
+    </div>
+    <p id="err" class="mt-3 text-sm text-rose-400 hidden" role="alert"></p>
+   </div>
+   <div class="flex items-center gap-3 text-xs text-white/40"><span class="h-px flex-1 bg-white/10"></span>or pick favorites<span class="h-px flex-1 bg-white/10"></span></div>
+   <div>
+    <h2 class="font-display font-bold text-lg">2 · Search &amp; pick 5 or more</h2>
+    <input id="q" class="inp mt-3" placeholder="Search anime…" autocomplete="off" aria-label="Search anime">
+    <div class="mt-3"><p class="text-xs text-white/50">Quick-tap popular picks</p><div id="chips" class="mt-2 flex flex-wrap gap-2"></div></div>
+    <p id="qmsg" class="mt-3 text-sm text-white/50 hidden"></p>
+    <div id="res" class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+    <div class="mt-6 flex items-center justify-between gap-3"><h3 class="text-sm font-semibold text-white/70"><span id="cnt">0 picked</span></h3><span class="text-xs text-white/40">↑ ↓ reorder · top 9 make your 3×3 grid</span></div>
+    <ul id="picks" class="mt-3 max-h-64 space-y-2.5 overflow-y-auto pr-1"></ul>
+    <div id="mp" class="mt-4 space-y-3">
+     <div><p class="text-xs text-white/50">Roughly watched <span class="text-white/30">· estimated, for manual picks only</span></p><div class="mt-2 flex flex-wrap gap-2"><button class="tp" data-w="0">5–20</button><button class="tp" data-w="1">20–60</button><button class="tp" data-w="2">60–150</button><button class="tp" data-w="3">150+</button></div></div>
+     <div><p class="text-xs text-white/50">How you rate</p><div class="mt-2 flex flex-wrap gap-2"><button class="tp" data-r="86">😍 Easily Hyped</button><button class="tp on" data-r="76">🍿 Chill Watcher</button><button class="tp" data-r="66">🎯 Picky Taste</button></div></div>
+    </div>
+    <button id="gen" class="btn btn-p mt-4 w-full" disabled>Generate my DNA</button>
+   </div>
+   <button id="sample" class="btn w-full">✨ Try Sample (9 fan favorites)</button>
+  </section>
+  <section id="result">
+   <div class="glass p-5 sm:p-6 flex flex-col items-center gap-5">
+    <p id="meta" class="text-sm text-white/60 text-center"></p>
+    <div id="stats" class="grid w-full grid-cols-2 gap-2.5"></div>
+    <div class="flex flex-col items-center gap-2"><p class="text-xs text-white/50">Preview &amp; export any slide:</p><div id="pills" class="flex gap-2" aria-label="Choose slide"><button class="pl" data-sel="0" disabled>1</button><button class="pl" data-sel="1" disabled>2</button><button class="pl" data-sel="2" disabled>3</button><button class="pl" data-sel="3" disabled>4</button><button class="pl" data-sel="4" disabled>5</button><button class="pl" data-sel="5" disabled>6</button></div></div>
+    <div id="slot" style="width:min(100%,300px);aspect-ratio:9/16;container-type:inline-size"></div>
+    <div class="grid w-full gap-3">
+     <button class="btn btn-p" data-act="play" disabled>▶ Play My Wrapped</button>
+     <div class="grid grid-cols-2 gap-3"><button class="btn" data-act="save" disabled>⬇ Save Slide</button><button class="btn" data-act="share" disabled>↗ Share</button></div>
+     <button class="btn" data-act="vslide" disabled>🎬 Save Slide Video (5s)</button>
+     <button class="btn" data-act="vreel" disabled>🎬 Full Reel Video (24s)</button>
+    </div>
+   </div>
+  </section>
+ </div>
+ <footer class="mt-12 text-center text-xs leading-6 text-white/35">Data from the AniList GraphQL API · AniDNA is a fan project, not affiliated with AniList.<br>Built by Faaiq • <a href="https://www.linkedin.com/in/faaiq-zakhir-33a15937b/" target="_blank" rel="noopener" class="underline hover:text-cyan-300">LinkedIn</a></footer>
+</main>
+
+<div id="story" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/95">
+ <div id="stage" class="relative overflow-hidden rounded-2xl" style="width:min(100vw,calc(100dvh*9/16));aspect-ratio:9/16;background:radial-gradient(400px 400px at 100% 0,rgba(34,211,238,.22),transparent),radial-gradient(400px 400px at 0 100%,rgba(167,139,250,.25),transparent),#09090f">
+  <div id="sl"></div>
+  <div id="sbar" class="pointer-events-none absolute inset-x-0 bottom-0 z-30 p-3"><div class="pointer-events-auto grid grid-cols-2 gap-2"><button class="btn sb" data-act="save">⬇ Save Slide</button><button class="btn btn-p sb" data-act="share">↗ Share</button><button class="btn sb" data-act="vslide">🎬 Slide Video (5s)</button><button class="btn sb" data-act="vreel">🎬 Full Reel (24s)</button></div></div>
+  <div id="tl" class="absolute left-0 top-16 bottom-0 w-1/3 z-10" data-act="prev"></div>
+  <div id="tr" class="absolute right-0 top-16 bottom-0 w-2/3 z-10" data-act="next"></div>
+  <div class="absolute inset-x-0 top-0 z-20 p-3 pt-4">
+   <div id="bars" class="flex gap-1"></div>
+   <div class="mt-2 flex items-center justify-between">
+    <span class="font-display font-bold grad text-sm tracking-widest">ANIDNA</span>
+    <span class="flex items-center"><button id="pz" class="px-3 py-1 text-white/80" data-act="pause" aria-label="Pause">❚❚</button><button class="px-3 py-1 text-white/80 text-lg" data-act="close" aria-label="Close">✕</button></span>
+   </div>
+  </div>
+ </div>
+</div>
+<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] hidden glass px-4 py-2 text-sm"></div>
+<div id="modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/80 p-4"><div class="relative max-h-[92vh] w-full max-w-sm overflow-y-auto rounded-2xl border border-white/10 bg-[#12121c] p-5 text-center"><button class="absolute right-3 top-2 text-xl text-white/60" data-act="mclose" aria-label="Close">✕</button><div id="mbody"></div></div></div>
+
+<script>
+const API='https://graphql.anilist.co',$=s=>document.querySelector(s);
+const M='id title{romaji english} coverImage{extraLarge large} genres episodes duration seasonYear averageScore studios(isMain:true){nodes{name}}';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rg=(h,a)=>{const n=parseInt(h.slice(1),16);return `rgba(${n>>16},${n>>8&255},${n&255},${a})`};
+let S=null,picks=[],R={};
+const LAST=5;
+
+async function gql(query,variables){
+ let r;try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query,variables})})}
+ catch(e){const x=new Error('net');x.net=true;throw x}
+ let j=null;try{j=await r.json()}catch(e){}
+ if(!r.ok||(j&&j.errors)){const x=new Error((j&&j.errors&&j.errors[0].message)||'HTTP '+r.status);x.status=r.status;throw x}
+ return j.data;
+}
+const norm=(m,score=0)=>{const c=m.coverImage||{};return{id:m.id,title:m.title.english||m.title.romaji,cover:c.extraLarge||c.large||null,alt:c.large||'',genres:m.genres||[],eps:m.episodes||0,dur:m.duration||24,year:m.seasonYear||0,avg:m.averageScore||0,studios:(m.studios&&m.studios.nodes||[]).map(n=>n.name),score}};
+
+/* covers: extraLarge → large → gradient tile */
+const hue=i=>(i*47)%360;
+const fbDiv=(id,t,c)=>`<div class="${c} fb" style="background:linear-gradient(135deg,hsl(${hue(id)} 70% 38%),hsl(${(hue(id)+60)%360} 70% 16%))"><span>${esc(String(t).slice(0,2))}</span></div>`;
+const cov=(p,c='w-full h-full object-cover')=>p.cover?`<img src="${esc(p.cover)}" alt="${esc(p.title)}" class="${c}" data-i="${p.id}" data-t="${esc(p.title)}" data-f="${esc(p.alt)}" onerror="fb(this)">`:fbDiv(p.id,p.title,c);
+window.fb=el=>{if(el.dataset.f){const f=el.dataset.f;el.dataset.f='';el.src=f;return}el.outerHTML=fbDiv(+el.dataset.i,el.dataset.t,el.className)};
+
+/* ---------- 18-archetype vibe engine ---------- */
+/* [name, emoji, blurb, aura colors, genre weights, signature combos] */
+const AR=[
+['Isekai Strategist','🗡️','You chart new worlds and conquer them with a plan.',['#34d399','#22d3ee'],{Fantasy:1,Adventure:1},[['Fantasy','Adventure']]],
+['Mastermind Tactician','🧠','Three moves ahead, always. Plot twists are your comfort food.',['#a855f7','#ec4899'],{Psychological:1.5,Thriller:1.2,Mystery:.8},[['Psychological','Thriller']]],
+['Soulful Wanderer','🌸','You watch with your whole heart and stay for the quiet moments.',['#fb923c','#f472b6'],{Drama:1,'Slice of Life':1.2},[['Drama','Slice of Life']]],
+['Cyberpunk Visionary','🤖','Neon skylines, big ideas, and a soft spot for the future.',['#22d3ee','#d946ef'],{'Sci-Fi':1.2,Mecha:1.4},[['Sci-Fi','Mecha']]],
+['Shonen Vanguard','🔥','Friendship, fire, and a power-up always on the horizon.',['#fb923c','#ef4444'],{Action:1.2,Adventure:.8,Comedy:.4},[['Action','Adventure']]],
+['Hopeless Romantic','💘','Every glance is a plot point, and you are here for all of it.',['#ff4d8d','#ffb3c7'],{Romance:1.5,'Slice of Life':.6},[['Romance','Slice of Life']]],
+['Midnight Theorist','🌙','You read the clues, trust the dread, and stay up for the reveal.',['#6366f1','#0ea5e9'],{Horror:1.5,Mystery:1.3},[['Horror','Mystery']]],
+['Underdog Grinder','🏆','You believe in sweat, rivalry, and the comeback arc.',['#facc15','#f97316'],{Sports:1.6,Drama:.5},[['Sports','Drama']]],
+['Cozy Chaos','☕','Maximum comfort, maximum nonsense, zero regrets.',['#fde047','#4ade80'],{Comedy:1.2,'Slice of Life':1.2},[['Comedy','Slice of Life']]],
+['Melodic Soul','🎹','You feel every note, and every ending hits twice.',['#38bdf8','#a78bfa'],{Music:1.8,Drama:.6},[['Music','Drama']]],
+['Cursed Vanguard','⛓️','You live for dark powers, sharp fights, and heavy prices.',['#ef4444','#7c3aed'],{Supernatural:1.2,Action:.6},[['Supernatural','Action']]],
+['Nostalgic Veteran','📼','You were here for the classics, and you still know every opening.',['#f59e0b','#94a3b8'],{},[]],
+['Hype Optimist','🌟','You find the magic in almost everything you watch.',['#a3e635','#22d3ee'],{},[]],
+['Mahou Mystic','✨','Sparkle, symbolism, and a little cosmic magic.',['#f0abfc','#67e8f9'],{'Mahou Shoujo':2,Fantasy:.5,Supernatural:.5},[['Mahou Shoujo','Fantasy']]],
+['Starbound Explorer','🚀','You chase horizons, ruins, and the next big discovery.',['#3b82f6','#22d3ee'],{'Sci-Fi':1.2,Adventure:.8},[['Sci-Fi','Adventure']]],
+['Picky Critic','🎯','Top scores are earned, never given.',['#e11d48','#94a3b8'],{},[]],
+['Dark Fantasy Drifter','🐺','Grim worlds, sharp blades, and beauty in the ruins.',['#be123c','#0f766e'],{Fantasy:.8,Horror:.8,Psychological:.4},[['Fantasy','Horror']]],
+['Genre Chameleon','🦎','Your taste has no borders, and you refuse to pick a lane.',['#22d3ee','#a78bfa'],{},[]]
+];
+const GW={Action:.35,Drama:.45,Comedy:.7,Adventure:.7,Fantasy:.9}; /* down-weight ultra-common genres */
+function score(a,sh,c){
+ const[nm,,,,w,cb]=a;let s=0;
+ for(const g in w)s+=(sh[g]||0)*w[g]*(GW[g]||1);
+ cb.forEach(([x,y])=>s+=Math.min(sh[x]||0,sh[y]||0)*3); /* signature-combo boost */
+ if(nm==='Nostalgic Veteran')s=c.er&&+c.er.dec.slice(0,4)<2010?1.3:0;
+ if(nm==='Hype Optimist')s=c.rated&&c.mean>=84?1+(c.mean-84)/6:0;
+ if(nm==='Picky Critic')s=c.rated&&c.mean<72?1+(72-c.mean)/8:0;
+ if(nm==='Genre Chameleon')s=c.div/10*.9;
+ return s;
+}
+const mk=a=>({name:a[0],e:a[1],d:a[2],aura:a[3]});
+const rater=m=>m>=82?{n:'Hype Optimist',e:'😍',d:'You get hyped easily and find the magic in almost everything.'}:m>=72?{n:'Chill Watcher',e:'🍿',d:'Relaxed and easygoing: you’re here for a good time.'}:{n:'Picky Critic',e:'🎯',d:'You’re picky, so a high score from you really means something.'};
+function era(p){const d={},y={};p.forEach(([a,c])=>{if(!a)return;d[a-a%10]=(d[a-a%10]||0)+c;y[a]=(y[a]||0)+c});const mx=o=>Object.entries(o).sort((a,b)=>b[1]-a[1])[0];const D=mx(d),Y=D&&mx(Object.fromEntries(Object.entries(y).filter(([k])=>k-k%10==D[0])));return D?{dec:D[0]+'s',year:Y[0]}:null}
+const shw=n=>n+(n===1?' show':' shows'),hrs=m=>Math.round(m/60).toLocaleString(),days=m=>(m/1440).toFixed(1);
+function analyze(all,imp,opt){
+ let cnt={},n,gn,est=false,mins,eps,mean,studio,sN,ry;
+ if(imp){const st=imp.st;n=gn=st.count;st.genres.forEach(x=>cnt[x.genre]=x.count);
+  mins=st.minutesWatched;eps=st.episodesWatched;mean=Math.round(st.meanScore);
+  const s0=st.studios[0];studio=s0&&s0.studio.name;sN=s0?s0.count:0;ry=st.releaseYears.map(r=>[r.releaseYear,r.count]);
+ }else{n=gn=all.length;all.forEach(a=>a.genres.forEach(k=>cnt[k]=(cnt[k]||0)+1));
+  mins=all.reduce((s,a)=>s+a.eps*a.dur,0);eps=all.reduce((s,a)=>s+a.eps,0);mean=Math.round(all.reduce((s,a)=>s+a.avg,0)/n);
+  const sc={};all.forEach(a=>a.studios.slice(0,1).forEach(k=>sc[k]=(sc[k]||0)+1));
+  const t=Object.entries(sc).sort((a,b)=>b[1]-a[1])[0];studio=t&&t[0];sN=t?t[1]:0;ry=all.map(a=>[a.year,1]);
+  if(opt){if(opt.N){const N=Math.max(n,opt.N),ae=all.reduce((s,a)=>s+Math.min(a.eps||12,100),0)/n,ad=all.reduce((s,a)=>s+a.dur,0)/n;eps=Math.max(eps,Math.round(N*ae));mins=Math.max(mins,Math.round(eps*ad));n=N;est=true}mean=opt.rate}
+ }
+ const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([g,c])=>({g,pct:Math.min(100,Math.round(c/gn*100))}));
+ const sh={};for(const k in cnt)sh[k]=Math.min(1,cnt[k]/gn);
+ const er=era(ry),ctx={er,mean,rated:!!(imp||opt),div:Object.values(sh).filter(v=>v>=.2).length};
+ const rk=AR.map(a=>[a,score(a,sh,ctx)]).sort((x,y)=>y[1]-x[1]);
+ S={all,picks:all.slice(0,9),top,persona:mk(rk[0][0]),sub:mk(rk[1][0]),shows:n,eps,mins,mean,studio:studio||'—',sN,era:er,rater:rater(mean),imp,opt:!!opt,est,th:{s:studio?all.filter(a=>a.studios.includes(studio)).slice(0,3):[],e:er?all.filter(a=>a.year&&a.year-a.year%10+'s'===er.dec).slice(0,3):[]}};
+ renderResult();
+ if(innerWidth<1024)$('#result').scrollIntoView({behavior:'smooth'});
+}
+const score10=p=>p.score?p.score:(p.avg/10).toFixed(1);
+
+/* ---------- Card (HTML) ---------- */
+const tile=(l,v)=>`<div class="rounded-xl bg-white/5 p-3"><p class="text-[10px] uppercase tracking-widest text-white/40">${l}</p><p class="mt-0.5 font-display text-sm font-bold">${esc(v)}</p></div>`;
+function renderEmpty(){
+ $('#meta').textContent='Your DNA card will appear here';
+ $('#stats').innerHTML=['Anime Watched','Time Watched','Rater Personality','#1 Studio','Peak Era','Avg Score'].map(l=>tile(l,'—')).join('');
+ $('#slot').innerHTML=`<div style="width:100%;height:100%;border-radius:6cqw;border:1.5px dashed rgba(255,255,255,.18);background:linear-gradient(160deg,rgba(34,211,238,.08),rgba(167,139,250,.1));padding:6cqw;display:flex;flex-direction:column;align-items:center;text-align:center">
+  <div class="font-display grad" style="font-size:3.8cqw;letter-spacing:.35em;font-weight:700">ANIDNA</div>
+  <div style="font-size:14cqw;margin-top:8cqw;line-height:1">🧬</div>
+  <div class="font-display" style="font-size:6.5cqw;font-weight:700;margin-top:3cqw">Your Anime DNA</div>
+  <div style="font-size:3.4cqw;color:#a1a1b5;margin-top:2cqw;line-height:1.45">Import your AniList, pick 5+ favorites, or try the sample.</div>
+  <div style="margin-top:auto;width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:2cqw">${Array.from({length:9},(_,i)=>`<div style="aspect-ratio:1/1.1;border-radius:1.5cqw;background:rgba(255,255,255,.06);animation:pulse2 2.4s ${i*.15}s infinite"></div>`).join('')}</div></div>`;
+}
+function renderResult(){
+ const s=S;
+ $('#stats').innerHTML=[['Anime Watched',(s.est?'~':'')+s.shows.toLocaleString()],[s.imp?'Time Watched':'Est. Time',`${hrs(s.mins)}h · ${days(s.mins)}d`],['Rater Personality',s.rater.n],['#1 Studio',s.studio],['Peak Era',s.era?s.era.dec:'—'],[s.imp?'Mean Score':s.opt?'Your Rating':'Avg Rating',s.mean+'/100']].map(([l,v])=>tile(l,v)).join('');
+ S._im=null;sel=5;$('#slot').innerHTML='<canvas id="pv" width="540" height="960" style="width:100%;height:100%;border-radius:6cqw"></canvas>';showSel();
+ $('#meta').textContent=s.imp?`@${s.imp.u.name} · full AniList history, top 9 by your score`:'Built from your picks';
+ document.querySelectorAll('#result button').forEach(b=>b.disabled=false);
+}
+
+/* ---------- Importer ---------- */
+const showErr=m=>{const e=$('#err');e.textContent=m||'';e.classList.toggle('hidden',!m)};
+async function doImport(){
+ const u=$('#user').value.trim().replace(/^@/,'');showErr('');
+ if(!u)return showErr('Enter an AniList username first.');
+ const b=$('#imp');b.disabled=true;b.textContent='Importing…';
+ try{
+  const d=await gql(`query($u:String){User(name:$u){name avatar{large} statistics{anime{count episodesWatched minutesWatched meanScore genres(limit:12,sort:COUNT_DESC){genre count meanScore minutesWatched} studios(limit:5,sort:COUNT_DESC){studio{name} count minutesWatched} releaseYears(sort:COUNT_DESC){releaseYear count}}}} MediaListCollection(userName:$u,type:ANIME,status_in:[COMPLETED,CURRENT,REPEATING],sort:SCORE_DESC){lists{entries{score(format:POINT_10) media{${M}}}}}}`,{u});
+  const st=d.User.statistics.anime;
+  if(!st.count)return showErr(`${u}’s list has no watched anime yet.`);
+  const seen=new Map();
+  ((d.MediaListCollection||{}).lists||[]).forEach(l=>l.entries.forEach(e=>seen.set(e.media.id,norm(e.media,e.score))));
+  const all=[...seen.values()].sort((a,b)=>b.score-a.score||b.avg-a.avg);
+  analyze(all,{u:d.User,st});
+ }catch(e){
+  showErr(e.net?'Couldn’t reach AniList. Check your connection and try again.'
+   :(e.status===404||/not found/i.test(e.message))?`No AniList user named “${u}” was found. Check the spelling.`
+   :(e.status===403||/private/i.test(e.message))?`“${u}” has a private profile. Make your list public in AniList settings, or use search instead.`
+   :'AniList had a problem handling that request. Please try again shortly.');
+ }finally{b.disabled=false;b.textContent='Import'}
+}
+
+/* ---------- Search & pick (5+) ---------- */
+let qt;
+$('#q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>search(e.target.value.trim()),350)});
+async function search(q){
+ const msg=$('#qmsg'),res=$('#res');res.innerHTML='';
+ if(!q){msg.classList.add('hidden');return}
+ msg.textContent='Searching…';msg.classList.remove('hidden');
+ try{
+  const d=await gql(`query($q:String){Page(perPage:8){media(search:$q,type:ANIME,sort:POPULARITY_DESC,isAdult:false){${M}}}}`,{q});
+  const list=d.Page.media.map(m=>norm(m));list.forEach(p=>R[p.id]=p);
+  if(!list.length){msg.textContent='No results. Try another title.';return}
+  msg.classList.add('hidden');
+  res.innerHTML=list.map(p=>`<button class="group rounded-xl bg-white/[.04] p-2 text-left ring-1 ring-white/10 transition hover:ring-cyan-400" data-add="${p.id}" title="Add ${esc(p.title)}"><div class="aspect-[5/8] overflow-hidden rounded-lg">${cov(p)}</div><p class="mt-2 min-h-[2.2rem] px-0.5 text-xs leading-snug text-white/75 line-clamp-2">${esc(p.title)}</p></button>`).join('');
+ }catch(e){msg.textContent=e.net?'Couldn’t reach AniList. Check your connection (some sandboxed previews block outside requests).':'Search failed. Please try again.'}
+}
+$('#res').addEventListener('click',e=>{
+ const b=e.target.closest('[data-add]');if(!b)return;const p=R[b.dataset.add];
+ if(picks.some(x=>x.id===p.id))return toast('Already in your picks');
+ 
+ picks.push(p);renderPicks();
+});
+function renderPicks(){
+ $('#cnt').textContent=picks.length+' picked';$('#gen').disabled=picks.length<5;
+ $('#gen').textContent=picks.length<5?`Pick ${5-picks.length} more to generate`:'Generate my DNA';
+ $('#picks').innerHTML=picks.map((p,i)=>`<li class="glass !rounded-xl flex items-center gap-3 p-2.5">${i?`<span class="w-5 text-center text-xs text-white/40">${i+1}</span>`:'<span class="gold w-5 rounded-full py-0.5 text-center text-[10px] font-bold">#1</span>'}<div class="h-14 w-10 shrink-0 overflow-hidden rounded-md">${cov(p)}</div><span class="flex-1 text-sm font-medium leading-tight">${esc(p.title)}</span>
+ <span class="flex shrink-0 items-center gap-1"><button class="ib" data-mv="${i},-1" ${i?'':'disabled'} aria-label="Move up">↑</button><button class="ib" data-mv="${i},1" ${i<picks.length-1?'':'disabled'} aria-label="Move down">↓</button><button class="ib !text-rose-400" data-rm="${i}" aria-label="Remove">✕</button></span></li>`).join('')||'<li class="text-sm text-white/40">Nothing picked yet.</li>';
+ renderChips();
+}
+$('#picks').addEventListener('click',e=>{
+ const m=e.target.closest('[data-mv]'),r=e.target.closest('[data-rm]');
+ if(m){const[i,d]=m.dataset.mv.split(',').map(Number);[picks[i],picks[i+d]]=[picks[i+d],picks[i]]}
+ else if(r)picks.splice(+r.dataset.rm,1);else return;
+ renderPicks();
+});
+$('#gen').onclick=()=>analyze(picks.slice(),null,{N:MW===null?0:[12,40,105,200][MW],rate:MR});
+
+/* ---------- Sample ---------- */
+const SAMPLE=[
+ [16498,'Attack on Titan',['Action','Drama','Fantasy','Mystery'],25,24,2013,85,'Wit Studio'],
+ [1535,'Death Note',['Mystery','Psychological','Supernatural','Thriller'],37,23,2006,84,'Madhouse'],
+ [101348,'Vinland Saga',['Action','Adventure','Drama'],24,24,2019,87,'Wit Studio'],
+ [113415,'Jujutsu Kaisen',['Action','Drama','Fantasy','Supernatural'],24,24,2020,85,'MAPPA'],
+ [11757,'Sword Art Online',['Action','Adventure','Fantasy','Romance','Sci-Fi'],25,24,2012,71,'A-1 Pictures'],
+ [5114,'Fullmetal Alchemist: Brotherhood',['Action','Adventure','Drama','Fantasy'],64,24,2009,90,'Bones'],
+ [9253,'Steins;Gate',['Drama','Sci-Fi','Thriller'],24,24,2011,88,'White Fox'],
+ [101922,'Demon Slayer',['Action','Fantasy','Supernatural'],26,23,2019,83,'ufotable'],
+ [1,'Cowboy Bebop',['Action','Adventure','Drama','Sci-Fi'],26,24,1998,86,'Sunrise']
+].map(([id,title,genres,eps,dur,year,avg,st])=>({id,title,genres,eps,dur,year,avg,studios:[st],cover:null,alt:'',score:0}));
+$('#sample').onclick=async()=>{
+ const b=$('#sample'),data=SAMPLE.map(p=>({...p}));b.disabled=true;
+ analyze(data,null);$('#meta').textContent='Sample profile · loading cover art…';
+ try{ /* fetch covers, preload them (extraLarge → large), then swap in cleanly */
+  const d=await gql(`query($ids:[Int]){Page(perPage:9){media(id_in:$ids,type:ANIME){${M}}}}`,{ids:data.map(p=>p.id)});
+  d.Page.media.forEach(m=>{const p=data.find(x=>x.id===m.id);if(p){const n=norm(m);p.cover=n.cover;p.alt=n.alt}});
+  const ims=await Promise.all(data.map(p=>loadImg([p.cover,p.alt])));
+  data.forEach((p,i)=>{if(ims[i])p.cover=ims[i].orig}); /* never wipe cover/alt if a CORS preload fails */
+  if(S&&S.all===data)renderResult();
+ }catch(e){}
+ if(S&&S.all===data)$('#meta').textContent='Sample profile';
+ b.disabled=false;
+};
+$('#imp').onclick=doImport;$('#user').addEventListener('keydown',e=>e.key==='Enter'&&doImport());
+
+/* ---------- Story reel (6 slides) ---------- */
+const DUR=4000;let si=0,el=0,paused=false,tm=null;
+const L=(i,c,h)=>`<div class="st ${c}" style="--d:${(i*.14).toFixed(2)}s">${h}</div>`;
+const cn=n=>`<span data-n="${n}">0</span>`;
+const thumbs=a=>a.length?`<div class="mt-3 flex justify-center gap-2">${a.map(x=>`<div class="h-16 w-11 overflow-hidden rounded-md ring-1 ring-white/20">${cov(x)}</div>`).join('')}</div>`:'';
+function slideHTML(i){
+ const s=S,o=s.all[0],r=s.rater,a=s.imp&&s.imp.u,[c1,c2]=s.persona.aura,au=(sz,top)=>`<div class="aura" style="--s:${sz};${top?'top:'+top+';':''}background:conic-gradient(${c1},${c2},${c1})"></div>`;
+ return [
+ `<div class="sl">${L(0,'lab','YOUR ANIME DNA'+(a?' · @'+esc(a.name):''))}${a&&a.avatar&&a.avatar.large?L(1,'mt-4',`<img src="${esc(a.avatar.large)}" alt="" class="h-14 w-14 rounded-full object-cover ring-2 ring-cyan-400" onerror="this.remove()">`):''}${L(2,'big grad mt-4',cn(s.shows))}${L(3,'mt-1 text-2xl font-display font-semibold','shows watched')}${L(4,'mt-7 grid w-full grid-cols-2 gap-4',`<div><p class="font-display text-4xl font-bold">${cn(s.eps)}</p><p class="mt-1 text-sm font-semibold tracking-widest text-white/65">EPISODES</p></div><div><p class="font-display text-4xl font-bold">${cn(Math.round(s.mins/60))}</p><p class="mt-1 text-sm font-semibold tracking-widest text-white/65">HOURS</p></div>`)}${L(5,'chip mt-6',`${days(s.mins)} days of your life`)}${s.imp?'':L(6,'mt-3 text-sm text-white/60','estimated from your picks')}</div>`,
+ `<div class="sl">${L(0,'lab','TOP GENRES')}<div class="mt-8 w-full space-y-6 text-left">${s.top.map((t,k)=>L(k+1,'',`<div class="flex justify-between font-display text-2xl font-bold"><span>${esc(t.g)}</span><span class="text-cyan-300">${t.pct}%</span></div><div class="mt-2 h-4 rounded-full bg-white/10"><div class="bar" style="width:${t.pct}%"></div></div>`)).join('')}</div></div>`,
+ `<div class="sl">${L(0,'lab','STUDIO &amp; ERA')}<div class="mt-8 w-full space-y-4">${L(1,'glass p-5',`<p class="text-sm font-semibold tracking-widest text-white/65">#1 STUDIO</p><p class="mt-1 font-display grad text-4xl font-bold leading-tight">${esc(s.studio)}</p><p class="mt-1 text-base text-white/70">${s.sN?shw(s.sN):'&nbsp;'}</p>${thumbs(s.th.s)}`)}${L(2,'glass p-5',`<p class="text-sm font-semibold tracking-widest text-white/65">PEAK ERA</p><p class="mt-1 font-display grad text-5xl font-bold">${s.era?s.era.dec:'—'}</p><p class="mt-1 text-base text-white/70">${s.era?'most-watched year: '+s.era.year:'&nbsp;'}</p>${thumbs(s.th.e)}`)}</div></div>`,
+ `<div class="sl">${L(0,'lab','RATING PERSONALITY')}${L(1,'mt-3 text-5xl',r.e)}${L(2,'mt-1 font-display grad text-4xl font-bold',r.n)}${L(3,'mt-1 max-w-[19rem] text-base text-white/80',r.d)}${L(4,'mt-1 text-sm text-white/60',`${s.imp?'mean score':s.opt?'your rating style':'your picks’ avg rating'}: ${s.mean}/100`)}${L(5,'lab mt-6','#1 OBSESSION')}${L(6,'mt-4',`<div class="relative">${au('230%')}<div class="shine relative w-28 aspect-[2/3] rounded-xl ring-2 ring-white/30">${cov(o)}</div></div>`)}${L(7,'mt-3 font-display text-xl font-bold leading-tight',esc(o.title))}${L(8,'mt-1 text-base font-bold text-cyan-300',`★ ${score10(o)} / 10`)}</div>`,
+ `<div class="sl">${au('90%','40%')}${L(0,'lab','YOUR ARCHETYPE')}<div class="st mt-6 text-8xl" style="--d:.2s;animation-name:pop">${s.persona.e}</div>${L(3,'mt-4 font-display text-5xl font-bold leading-tight',`<span style="background:linear-gradient(90deg,${c1},${c2});-webkit-background-clip:text;background-clip:text;color:transparent">${s.persona.name}</span>`)}${L(4,'mt-4 max-w-[19rem] text-lg text-white/85',s.persona.d)}${L(5,'chip mt-5',`Secondary: ${s.sub.e} ${s.sub.name}`)}</div>`,
+ `<div class="sl"><div style="width:72%"><canvas id="c5" width="540" height="960" style="width:100%;border-radius:14px"></canvas></div></div>`
+ ][i];
+}
+function paint(){
+ $('#bars').innerHTML=[0,1,2,3,4,5].map(i=>`<div class="h-1 flex-1 rounded bg-white/25 overflow-hidden"><div class="h-full bg-white" style="width:${i<si?100:i===si?Math.min(100,el/DUR*100):0}%"></div></div>`).join('');
+}
+function countUp(){document.querySelectorAll('#sl [data-n]').forEach(e=>{const n=+e.dataset.n,t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/1300);e.textContent=Math.round(n*(1-(1-k)**3)).toLocaleString();if(k<1)requestAnimationFrame(f)})(t0)})}
+function go(n){
+ if(n<0)n=0;if(n>LAST)return;si=n;el=n===LAST?DUR:0;
+ $('#sl').innerHTML=slideHTML(si);paint();countUp();
+ fitSlide();
+ if(si===LAST)getImgs().then(im=>{const cv=$('#c5');if(cv)drawSlide(cv.getContext('2d'),540,960,5,1,im)});
+}
+function play(){
+ si=0;paused=false;$('#pz').textContent='❚❚';
+ $('#story').classList.replace('hidden','flex');go(0);clearInterval(tm);
+ tm=setInterval(()=>{if(paused||si===LAST)return;el+=50;paint();if(el>=DUR)go(si+1)},50)}
+function closeStory(){clearInterval(tm);$('#story').classList.replace('flex','hidden')}
+
+/* ---------- Unified slide renderer (PNG, preview & video) ---------- */
+if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(r,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
+const ua=navigator.userAgent,inApp=/Instagram|FBAN|FBAV|Line|Snapchat/i.test(ua),mobile=/Android|iPhone|iPad|iPod/i.test(ua)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
+let sel=5,VC=null;
+/* Canvas/video loading: CORS-enabled, and routed through the Cloudflare image proxy on *.pages.dev */
+const prox=u=>/^https:\/\//.test(u)&&location.hostname.endsWith('.pages.dev')?'/img?url='+encodeURIComponent(u):u;
+const loadImg=urls=>new Promise(r=>{const l=[].concat(urls).filter(Boolean);if(!l.length)return r(null);let k=0,done=false;
+ const fin=v=>{if(!done){done=true;r(v)}};
+ const t=()=>{if(k>=l.length)return fin(null);const i=new Image();i.crossOrigin='anonymous';i.onload=()=>{i.orig=l[k];fin(i)};i.onerror=()=>{k++;t()};i.src=prox(l[k])};
+ t();setTimeout(()=>fin(null),8000)});
+const getImgs=()=>S._im||(S._im=(async()=>{const ld=a=>Promise.all(a.map(x=>loadImg([x.cover,x.alt]))),r=await ld(S.picks);r.s=await ld(S.th.s);r.e=await ld(S.th.e);const av=S.imp&&S.imp.u&&S.imp.u.avatar&&S.imp.u.avatar.large;r.a=av?await loadImg([av]):null;return r})());
+function wrap(c,t,w){const out=[];let l='';t.split(' ').forEach(x=>{const n=l?l+' '+x:x;if(c.measureText(n).width>w&&l){out.push(l);l=x}else l=n});out.push(l);return out}
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),seg=(p,a,b)=>1-(1-clamp((p-a)/(b-a)))**3,bo=x=>{x=clamp(x);return 1+2.70158*(x-1)**3+1.70158*(x-1)**2};
+
+/* drawSlide(ctx,w,h,slideIdx,progress 0→1,loadedImages) — all sizes are in % of width */
+function drawSlide(c,w,h,idx,p,im){
+ const s=S,P=s.persona,[a,b]=P.aura,r=s.rater,u=w/100;
+ c.save();c.clearRect(0,0,w,h);c.fillStyle='#09090f';c.fillRect(0,0,w,h);
+ const glow=(x,y,rad,col,al)=>{const g=c.createRadialGradient(x*u,y*u,0,x*u,y*u,rad*u);g.addColorStop(0,rg(col,al));g.addColorStop(1,rg(col,0));c.fillStyle=g;c.fillRect(0,0,w,h)};
+ glow(100,0,95,a,.34);glow(0,178,100,b,.36);
+ const F=(wt,sz,f='Space Grotesk')=>c.font=`${wt} ${sz*u}px "${f}", Inter, sans-serif`;
+ const LS=v=>{if('letterSpacing' in c)c.letterSpacing=v*u+'px'};
+ const gr=c.createLinearGradient(6*u,0,94*u,0);gr.addColorStop(0,a);gr.addColorStop(1,b);
+ c.textBaseline='alphabetic';
+ const T=(t,x,y,sz,fill,wt=400,al='left',f)=>{F(wt,sz,f);c.fillStyle=fill;c.textAlign=al;c.fillText(t,x*u,y*u)};
+ const fit=(t,x,y,sz,mw,fill,al,wt=700,ref=t)=>{F(wt,sz);while(c.measureText(ref).width>mw*u&&sz>3){sz-=.5;F(wt,sz)}c.fillStyle=fill;c.textAlign=al;c.fillText(t,x*u,y*u)};
+ const A=(k,fn)=>{c.save();c.globalAlpha*=k;c.translate(0,(1-k)*3*u);fn();c.restore()};
+ const rr=(x,y,ww,hh,q)=>{c.beginPath();c.roundRect(x*u,y*u,ww*u,hh*u,q*u)};
+ const lab=(t,y)=>{LS(1.2);let z=4;F(700,z,'Inter');while(c.measureText(t).width>88*u&&z>2.4){z-=.2;F(700,z,'Inter')}c.fillStyle=a;c.textAlign='center';c.fillText(t,50*u,y*u);LS(0)};
+ const glass=(x,y,ww,hh)=>{rr(x,y,ww,hh,4);c.fillStyle='rgba(255,255,255,.06)';c.fill();c.strokeStyle='rgba(255,255,255,.15)';c.lineWidth=u*.3;c.stroke()};
+ const pill=(t,x,y,sz=2.8,pad=2.2)=>{F(500,sz,'Inter');const ww=c.measureText(t).width/u+pad*2,hh=sz*1.85;rr(x,y,ww,hh,hh/2);c.fillStyle='rgba(255,255,255,.08)';c.fill();c.strokeStyle='rgba(255,255,255,.18)';c.lineWidth=u*.3;c.stroke();c.fillStyle='#f1f1f7';c.textAlign='left';c.fillText(t,(x+pad)*u,(y+hh*.68)*u)};
+ const pillC=(t,y,z=4)=>{F(500,z,'Inter');pill(t,50-(c.measureText(t).width/u+2*z)/2,y,z,z)};
+ const cover=(o,m,x,y,cw,ch,al=1)=>{const X=x*u,Y=y*u,W=cw*u,H=ch*u;c.save();c.globalAlpha*=al;c.beginPath();c.roundRect(X,Y,W,H,1.5*u);c.clip();
+  if(m){const k=Math.max(W/m.width,H/m.height);c.drawImage(m,X+(W-m.width*k)/2,Y+(H-m.height*k)/2,m.width*k,m.height*k)}
+  else{const hh=hue(o.id),f=c.createLinearGradient(X,Y,X+W,Y+H);f.addColorStop(0,`hsl(${hh} 70% 38%)`);f.addColorStop(1,`hsl(${(hh+60)%360} 70% 16%)`);c.fillStyle=f;c.fillRect(X,Y,W,H);T(o.title.slice(0,2),x+cw/2,y+ch/2+2,Math.min(cw*.28,8),'rgba(255,255,255,.75)',700,'center')}
+  c.restore()};
+ LS(1.3);T('ANIDNA',6,11,3.4,gr,700);LS(0);
+ if(idx<5)T(`${idx+1}/6`,94,11,3.6,'#8c8ca0',500,'right','Inter');
+
+ if(idx===0){
+  const av=s.imp&&s.imp.u&&s.imp.u.avatar&&s.imp.u.avatar.large,dy=av?14:0;
+  A(seg(p,0,.2),()=>{lab('YOUR ANIME DNA',av?31:36);if(s.imp)fit('@'+s.imp.u.name,50,av?38.5:44.5,4.4,84,'#f1f1f7','center',600)});
+  if(av)A(seg(p,.02,.25),()=>{ /* glowing circular avatar (initial-letter fallback if the image is blocked) */
+   const cx=50*u,cy=51*u,R=8*u,m=im&&im.a;glow(50,51,24,a,.55);
+   c.save();c.beginPath();c.arc(cx,cy,R,0,7);c.clip();
+   if(m){const k=Math.max(2*R/m.width,2*R/m.height);c.drawImage(m,cx-m.width*k/2,cy-m.height*k/2,m.width*k,m.height*k)}
+   else{const f=c.createLinearGradient(cx-R,cy-R,cx+R,cy+R);f.addColorStop(0,a);f.addColorStop(1,b);c.fillStyle=f;c.fillRect(cx-R,cy-R,2*R,2*R);T((s.imp.u.name||'?').slice(0,1).toUpperCase(),50,54.2,9,'#09090f',700,'center')}
+   c.restore();const rg2=c.createLinearGradient(cx-R,cy-R,cx+R,cy+R);rg2.addColorStop(0,a);rg2.addColorStop(1,b);
+   c.beginPath();c.arc(cx,cy,R,0,7);c.strokeStyle=rg2;c.lineWidth=u*.7;c.stroke()});
+  A(seg(p,.05,.3),()=>{fit(Math.round(s.shows*seg(p,.05,.7)).toLocaleString(),50,74+dy,30,84,gr,'center',700,s.shows.toLocaleString());T('shows watched',50,84+dy,5.5,'#f1f1f7',500,'center')});
+  A(seg(p,.2,.45),()=>{const e=seg(p,.2,.8);[[27,s.eps,'EPISODES'],[73,Math.round(s.mins/60),'HOURS']].forEach(([x,v,l])=>{fit(Math.round(v*e).toLocaleString(),x,110+dy,12,40,'#fff','center',700,v.toLocaleString());T(l,x,117.5+dy,3.8,'#8c8ca0',500,'center','Inter')})});
+  A(seg(p,.35,.6),()=>{pillC(`${days(s.mins)} days of your life`,128+dy,4.6);if(!s.imp)T('estimated from your picks',50,145+dy,3.4,'#6f6f85',400,'center','Inter')});
+ }
+ if(idx===1){
+  A(seg(p,0,.2),()=>lab('TOP GENRES',40));
+  s.top.forEach((t,i)=>{const y=66+i*26,gk=seg(p,.2+i*.12,.8);
+   A(seg(p,.1+i*.12,.35+i*.12),()=>{T(t.g,8,y,8.2,'#f1f1f7',700);T(t.pct+'%',92,y,8.2,a,700,'right');
+    rr(8,y+5.5,84,4.6,2.3);c.fillStyle='rgba(255,255,255,.1)';c.fill();rr(8,y+5.5,Math.max(4.6,84*t.pct/100*gk),4.6,2.3);c.fillStyle=gr;c.fill()})});
+ }
+ if(idx===2){
+  A(seg(p,0,.2),()=>lab('STUDIO & ERA',36));
+  [['#1 STUDIO',s.studio,s.sN?shw(s.sN):'',46,10,s.th.s,im&&im.s],['PEAK ERA',s.era?s.era.dec:'—',s.era?'most-watched year: '+s.era.year:'',96,15,s.th.e,im&&im.e]].forEach(([l,v,sub,y,sz,th,ti],i)=>A(seg(p,.1+i*.2,.4+i*.2),()=>{glass(8,y,84,46);LS(.8);T(l,14,y+8.5,3.8,'#a8a8bc',700,'left','Inter');LS(0);fit(v,14,y+22.5,sz,72,gr,'left');T(sub,14,y+30,4.2,'#b8b8cc',500,'left','Inter');th.forEach((o,k)=>cover(o,ti&&ti[k],14+k*9.5,y+33,7.3,11))}));
+ }
+ if(idx===3){
+  const o=s.picks[0],x=36,y=96,pw=28,ph=42;
+  A(seg(p,0,.15),()=>lab('RATING PERSONALITY',32));
+  A(seg(p,.05,.3),()=>{T(r.e,50,48,10,'#fff',400,'center','Inter');fit(r.n,50,60,8.5,84,gr,'center');F(400,4.5,'Inter');const dl=wrap(c,r.d,84*u);dl.forEach((l,i)=>T(l,50,67+i*5.8,4.5,'#c0c0d2',400,'center','Inter'));T(`${s.imp?'mean score':s.opt?'your rating style':'your picks’ avg rating'}: ${s.mean}/100`,50,67+dl.length*5.8+1.5,3.8,'#9a9ab0',400,'center','Inter')});
+  A(seg(p,.3,.5),()=>lab('#1 OBSESSION',88));
+  A(seg(p,.4,.7),()=>{glow(50,y+ph/2,40,a,.55);cover(o,im&&im[0],x,y,pw,ph);
+   c.save();rr(x,y,pw,ph,1.5);c.clip();const sx=(x-20+(pw+40)*seg(p,.55,.95))*u,g=c.createLinearGradient(sx,0,sx+16*u,0);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,'rgba(255,255,255,.4)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,w,h);c.restore();
+   rr(x,y,pw,ph,1.5);c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=u*.5;c.stroke();
+   F(700,6);const nl=wrap(c,o.title,84*u);nl.forEach((l,i)=>T(l,50,y+ph+9+i*7,6,'#fff',700,'center'));T(`★ ${score10(o)} / 10`,50,y+ph+9+(nl.length-1)*7+8,5.4,a,700,'center','Inter')});
+ }
+ if(idx===4){
+  c.save();c.globalAlpha=seg(p,0,.3);const g=c.createRadialGradient(50*u,80*u,0,50*u,80*u,(48+3*Math.sin(Math.min(p,.65)*9))*u);g.addColorStop(0,rg(a,.55));g.addColorStop(.6,rg(b,.22));g.addColorStop(1,rg(b,0));c.fillStyle=g;c.fillRect(0,0,w,h);c.restore();
+  A(seg(p,0,.2),()=>lab('YOUR ARCHETYPE',40));
+  c.save();c.translate(50*u,90*u);const sc=Math.max(.001,bo((p-.05)/.4));c.scale(sc,sc);F(400,34,'Inter');c.textAlign='center';c.fillStyle='#fff';c.fillText(P.e,0,0);c.restore();
+  A(seg(p,.3,.55),()=>{F(700,10.5);const nl=wrap(c,P.name,84*u);nl.forEach((l,i)=>T(l,50,112+i*11.5,10.5,gr,700,'center'));
+   const y=112+(nl.length-1)*11.5+10;F(400,4.8,'Inter');const dl=wrap(c,P.d,76*u);dl.forEach((l,i)=>T(l,50,y+i*6.4,4.8,'#c4c4d4',400,'center','Inter'));
+   pillC(`Secondary: ${s.sub.e} ${s.sub.name}`,y+(dl.length-1)*6.4+5,4.5)});
+ }
+ if(idx===5){
+  let pb=0;
+  A(seg(p,0,.25),()=>{
+   T(P.e,94,12.5,7,'#fff',400,'right','Inter');F(700,7);const nl=wrap(c,P.name,88*u);nl.forEach((l,i)=>T(l,6,24+i*8,7,gr,700));
+   let y=24+(nl.length-1)*8;
+   const tx=(t,sz,col,gap,lh)=>{F(400,sz,'Inter');y+=gap;wrap(c,t,88*u).forEach((l,i)=>{if(i)y+=lh;T(l,6,y,sz,col,400,'left','Inter')})};
+   tx('+ '+s.sub.e+' '+s.sub.name,3.2,b,5.5,4);tx(P.d,3.8,'#b4b4c6',5.5,5.2);tx(s.top.map(t=>`${t.g} ${t.pct}%`).join(' · '),4,a,6.5,5.2);
+   let px=0,py=y+3.5;
+   [`⏱ ${hrs(s.mins)}h`,`🎬 ${s.studio}`,`📅 ${s.era?s.era.dec:'—'}`,`${r.e} ${r.n}`].forEach(t=>{F(500,3.1,'Inter');const ww=c.measureText(t).width/u+4.4;if(px+ww>88){px=0;py+=7}pill(t,6+px,py,3.1);px+=ww+1.6});
+   pb=py+5.8});
+  /* grid is sized to the space left below the pills, so nothing can overlap */
+  /* 9+ → 3×3, 7–8 → 4×2, 5–6 → 3×2; rows centered, grid centered in the space below the pills */
+  const n=s.picks.length,cols=n>=9?3:n>=7?4:3,rows=Math.ceil(n/cols),cw=(88-2*(cols-1))/cols,top=pb+3,room=164-top,
+   ch=Math.min(cw*(n>=9?1.1:1.5),(room-2*(rows-1))/rows),gy=top+(room-(rows*ch+2*(rows-1)))/2;
+  s.picks.forEach((o,i)=>{const row=Math.floor(i/cols),rc=Math.min(cols,n-row*cols),x=6+(88-(rc*cw+2*(rc-1)))/2+(i%cols)*(cw+2),y=gy+row*(ch+2),k=seg(p,.05+i*.03,.3+i*.03);cover(o,im&&im[i],x,y,cw,ch,k);
+   if(!i){c.save();c.globalAlpha=k;rr(x,y,cw,ch,1.5);c.strokeStyle='#fbbf24';c.lineWidth=u*.5;c.stroke();const gg=c.createLinearGradient((x+1)*u,0,(x+7.4)*u,0);gg.addColorStop(0,'#fde047');gg.addColorStop(1,'#f59e0b');rr(x+1,y+1,6.4,4.2,2.1);c.fillStyle=gg;c.fill();T('#1',x+4.2,y+4.1,2.8,'#422006',700,'center');c.restore()}});
+  A(seg(p,.4,.62),()=>{T(`${s.est?'~':''}${s.shows.toLocaleString()} shows · ${s.est?'~':''}${s.eps.toLocaleString()} eps`,6,173,3.6,'#a1a1b5',400,'left','Inter');c.globalAlpha*=.6;T('anidna.pages.dev',94,173,3.6,'#a1a1b5',400,'right','Inter')});
+ }
+ c.restore();
+}
+async function slideCanvas(i){
+ try{await Promise.all([document.fonts.load('700 40px "Space Grotesk"'),document.fonts.load('500 30px Inter')])}catch(e){}
+ const cv=document.createElement('canvas');cv.width=1080;cv.height=1920;drawSlide(cv.getContext('2d'),1080,1920,i,1,await getImgs());return cv;
+}
+const toBlob=cv=>new Promise(r=>cv.toBlob(r,'image/png'));
+async function showSel(){
+ document.querySelectorAll('#pills .pl').forEach((b,i)=>b.classList.toggle('on',i===sel));
+ const im=await getImgs(),cv=$('#pv');if(cv)drawSlide(cv.getContext('2d'),540,960,sel,1,im);
+}
+
+/* ---------- modal, save & share ---------- */
+const modal=h=>{$('#mbody').innerHTML=h;$('#modal').classList.replace('hidden','flex')};
+const hideModal=()=>{VC=null;$('#modal').classList.replace('flex','hidden')};
+const showMsg=(t,m)=>modal(`<p class="font-display text-lg font-bold">${t}</p><p class="mt-2 text-sm text-white/70">${m}</p><button class="btn btn-p mt-4" data-act="mclose">OK</button>`);
+function showSave(cv,i,note){
+ let url;try{url=cv.toDataURL('image/png')}catch(e){return showMsg('Couldn’t prepare the image','Please try again, or open this page in Chrome/Safari.')}
+ modal(`<p class="font-display text-lg font-bold">Save Slide ${i+1}</p>${note?`<p class="mt-1 text-xs text-cyan-300">${note}</p>`:''}<img src="${url}" alt="AniDNA slide ${i+1}" class="mx-auto mt-3 max-h-[60vh] rounded-xl"><p class="mt-3 text-sm text-white/75">Long-press (hold) the image → <b>Save to Photos</b></p><a href="${url}" download="anidna-slide-${i+1}.png" class="btn mt-3 inline-block">Try direct download</a>`);
+}
+async function saveBlob(blob,name){
+ try{if(window.claude&&claude.use){const d=await claude.use('downloads');if(d){await d.save({filename:name,data:blob});return}}}catch(e){if(e&&e.code==='declined')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+}
+async function saveSlide(i){
+ toast('Rendering slide…');let cv;
+ try{cv=await slideCanvas(i)}catch(e){return showMsg('Couldn’t render the slide','Please try again.')}
+ if(inApp||mobile)return showSave(cv,i);
+ try{await saveBlob(await toBlob(cv),`anidna-slide-${i+1}.png`)}catch(e){showSave(cv,i)}
+}
+async function shareSlide(i){
+ let cv;try{cv=await slideCanvas(i)}catch(e){return showMsg('Couldn’t render the slide','Please try again.')}
+ const text=`I’m a ${S.persona.name} ${S.persona.e} (+ ${S.sub.name}) — ${S.rater.n}, top genres: ${S.top.map(t=>t.g).join(', ')}. Find your Anime DNA with AniDNA!`;
+ let blob;try{blob=await toBlob(cv);const f=new File([blob],`anidna-slide-${i+1}.png`,{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'My AniDNA',text});return}}catch(e){if(e&&e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(text)}catch(e){}
+ if(inApp||mobile||!blob)return showSave(cv,i,'Sharing isn’t available here — message copied. Save the image instead:');
+ await saveBlob(blob,`anidna-slide-${i+1}.png`);toast('Slide saved · message copied to clipboard');
+}
+
+/* ---------- video export (requestAnimationFrame): one slide = 5s, full reel = 24s ---------- */
+const MT=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm'];
+/* pre-scale covers once to 180×260 so drawSlide never resizes huge images per frame */
+const small=m=>{if(!m)return null;const k=document.createElement('canvas');k.width=180;k.height=260;const q=k.getContext('2d'),f=Math.max(180/m.width,260/m.height);q.drawImage(m,(180-m.width*f)/2,(260-m.height*f)/2,m.width*f,m.height*f);return k};
+const smallImgs=im=>{const r=im.map(small);r.s=(im.s||[]).map(small);r.e=(im.e||[]).map(small);r.a=im.a;return r};
+let LV=null;
+async function shareVideo(){
+ const v=LV;if(!v)return;
+ try{const f=new File([v.blob],v.name,{type:v.type});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'My AniDNA Wrapped'});return}}catch(e){if(e&&e.name==='AbortError')return}
+ toast('Sharing isn’t available here — saving the video instead.',3500);await saveBlob(v.blob,v.name);
+}
+async function exportVideo(mode){
+ const single=mode==='slide',idx=single?cur():0,dur=single?5000:24000,per=single?5000:4000;
+ const cap=document.createElement('canvas');cap.width=720;cap.height=1280;
+ const mt=window.MediaRecorder&&cap.captureStream?MT.find(t=>MediaRecorder.isTypeSupported(t)):null;
+ const bad=()=>showMsg('Video export isn’t available here',inApp?'This in-app browser can’t record video. Tap ⋯ → Open in Chrome/Safari, then try again. You can still save any slide as a PNG (hold the image → Save to Photos).':'Your browser couldn’t record the video. Try Chrome, Edge or Safari — or save the slides as PNGs.');
+ if(!mt)return bad();
+ let cancelled=false;const ch=[];
+ try{
+  try{await Promise.all([document.fonts.load('700 40px "Space Grotesk"'),document.fonts.load('500 30px Inter')])}catch(e){}
+  const im=smallImgs(await getImgs()),c=cap.getContext('2d');drawSlide(c,720,1280,idx,0,im);
+  const rec=new MediaRecorder(cap.captureStream(24),{mimeType:mt,videoBitsPerSecond:2.2e6});
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
+  const stopped=new Promise((res,rej)=>{rec.onstop=res;rec.onerror=()=>rej(new Error('rec'))});
+  modal(`<p id="vp" class="font-semibold">${single?`Rendering Slide ${idx+1} Video… (0%)`:'Rendering Wrapped Video… Slide 1/6 (0%)'}</p><div class="mt-3 h-2 overflow-hidden rounded bg-white/10"><div id="vb" class="h-full rounded bg-gradient-to-r from-cyan-400 to-violet-500" style="width:0"></div></div><p class="mt-2 text-xs text-white/40">Keep this tab open while rendering.</p><button class="btn mt-4" data-act="vcancel">Cancel</button>`);
+  let raf;VC=()=>{cancelled=true;cancelAnimationFrame(raf);if(rec.state!=='inactive')rec.stop()};
+  rec.start(250);const t0=performance.now();
+  let nxt=0;
+  const frame=()=>{const now=performance.now(),e=now-t0;
+   if(e<dur&&e<nxt-4){raf=requestAnimationFrame(frame);return} /* fixed 24fps timestep */
+   nxt=e-nxt>125?e+41.67:nxt+41.67;const k=Math.min(e,dur-1),sl=single?idx:Math.floor(k/per),pct=Math.round(Math.min(e,dur)/dur*100);
+   try{drawSlide(c,720,1280,sl,(k%per)/per,im)}catch(x){}
+   const vp=$('#vp');if(vp){vp.textContent=single?`Rendering Slide ${idx+1} Video… (${pct}%)`:`Rendering Wrapped Video… Slide ${sl+1}/6 (${pct}%)`;$('#vb').style.width=pct+'%'}
+   if(e>=dur){if(rec.state!=='inactive')rec.stop()}else raf=requestAnimationFrame(frame)};
+  raf=requestAnimationFrame(frame);
+  await stopped;
+ }catch(e){hideModal();return bad()}
+ hideModal();
+ if(cancelled)return toast('Video export cancelled');
+ const type=mt.split(';')[0],blob=new Blob(ch,{type});if(!blob.size)return bad();
+ const ext=type==='video/mp4'?'mp4':'webm',name=(single?`anidna-slide-${idx+1}`:'anidna-wrapped')+'.'+ext;
+ LV={blob,type,name};if(ext==='webm')toast('Saved as .webm — Chrome and Safari 17+ can record MP4 directly.',4500);
+ if(inApp||mobile){const url=URL.createObjectURL(blob);return modal(`<p class="font-display text-lg font-bold">Your video is ready</p><video src="${url}" controls playsinline class="mx-auto mt-3 max-h-[60vh] rounded-xl"></video><div class="mt-3 flex flex-wrap justify-center gap-2"><a href="${url}" download="${name}" class="btn btn-p inline-block">⬇ Save video</a><button class="btn" data-act="vshare">↗ Share Video</button></div><p class="mt-2 text-xs text-white/50">If saving is blocked, open this page in Chrome/Safari.</p>`)}
+ await saveBlob(blob,name);
+}
+
+/* ---------- Story fit: scale slide content so it never touches #sbar (short phones) ---------- */
+function fitSlide(){
+ const sl=$('#sl').firstElementChild;if(!sl)return;
+ let w=sl.firstElementChild;
+ if(!w||!w.classList.contains('sw')){w=document.createElement('div');w.className='sw';while(sl.firstChild)w.appendChild(sl.firstChild);sl.appendChild(w)}
+ const top=$('#bars').parentElement.offsetHeight+6,bot=$('#sbar').offsetHeight+10;
+ sl.style.padding=`${top}px 20px ${bot}px`;w.style.transform='';
+ const k=Math.min(1,($('#stage').clientHeight-top-bot)/w.offsetHeight);
+ if(k<1)w.style.transform=`scale(${k.toFixed(3)})`;
+}
+addEventListener('resize',()=>{if(!$('#story').classList.contains('hidden'))fitSlide()});
+
+/* ---------- Quick-tap popular chips (data embedded, covers fetched in background) ---------- */
+const CH=[
+ [20,'Naruto',['Action','Adventure','Comedy','Fantasy'],220,23,2002,79,'Pierrot'],
+ [21,'One Piece',['Action','Adventure','Comedy','Fantasy'],1100,24,1999,88,'Toei Animation'],
+ [16498,'Attack on Titan',['Action','Drama','Fantasy','Mystery'],25,24,2013,85,'Wit Studio'],
+ [113415,'Jujutsu Kaisen',['Action','Drama','Fantasy','Supernatural'],24,24,2020,85,'MAPPA'],
+ [101922,'Demon Slayer',['Action','Fantasy','Supernatural'],26,23,2019,83,'ufotable'],
+ [813,'Dragon Ball Z',['Action','Adventure','Fantasy','Sci-Fi'],291,24,1989,81,'Toei Animation'],
+ [151807,'Solo Leveling',['Action','Adventure','Fantasy'],12,24,2024,82,'A-1 Pictures'],
+ [127230,'Chainsaw Man',['Action','Comedy','Fantasy','Horror'],12,24,2022,85,'MAPPA'],
+ [269,'Bleach',['Action','Adventure','Supernatural'],366,24,2004,79,'Pierrot'],
+ [11061,'Hunter x Hunter',['Action','Adventure','Fantasy'],148,23,2011,89,'Madhouse'],
+ [1535,'Death Note',['Mystery','Psychological','Supernatural','Thriller'],37,23,2006,84,'Madhouse'],
+ [101348,'Vinland Saga',['Action','Adventure','Drama'],24,24,2019,87,'Wit Studio'],
+ [9253,'Steins;Gate',['Drama','Sci-Fi','Thriller'],24,24,2011,88,'White Fox'],
+ [1575,'Code Geass',['Action','Drama','Mecha','Sci-Fi'],25,24,2006,87,'Sunrise'],
+ [19,'Monster',['Drama','Mystery','Psychological','Thriller'],74,24,2004,88,'Madhouse'],
+ [21519,'Your Name',['Drama','Romance','Supernatural'],1,106,2016,86,'CoMix Wave Films'],
+ [124080,'Horimiya',['Comedy','Romance','Slice of Life'],13,23,2021,82,'CloverWorks'],
+ [140960,'Spy x Family',['Action','Comedy'],12,24,2022,85,'Wit Studio'],
+ [20464,'Haikyuu!!',['Comedy','Drama','Sports'],25,24,2014,85,'Production I.G'],
+ [101921,'Kaguya-sama',['Comedy','Psychological','Romance','Slice of Life'],12,25,2019,84,'A-1 Pictures']
+].map(([id,title,genres,eps,dur,year,avg,st])=>({id,title,genres,eps,dur,year,avg,studios:[st],cover:null,alt:'',score:0}));
+function renderChips(){$('#chips').innerHTML=CH.map(p=>{const on=picks.some(x=>x.id===p.id);return `<button class="tp${on?' on':''}" data-chip="${p.id}" aria-pressed="${on}">${on?'✓ ':''}${esc(p.title)}</button>`}).join('')}
+let cvBusy=false,cvDone=false;
+async function chipCovers(){
+ if(cvBusy||cvDone)return;cvBusy=true;
+ try{const d=await gql(`query($ids:[Int]){Page(perPage:20){media(id_in:$ids,type:ANIME){id coverImage{extraLarge large}}}}`,{ids:CH.map(p=>p.id)});
+  d.Page.media.forEach(m=>{const p=CH.find(x=>x.id===m.id),c=m.coverImage||{};if(p&&!p.cover){p.cover=c.extraLarge||c.large||null;p.alt=c.large||''}});
+  cvDone=true;renderPicks();if(S&&S.all.some(a=>CH.includes(a))){const k=sel;renderResult();sel=k;showSel()} /* covers appear without re-clicking Generate */
+ }catch(e){}
+ cvBusy=false;
+}
+$('#chips').onclick=e=>{
+ const b=e.target.closest('[data-chip]');if(!b)return;const p=CH.find(x=>x.id===+b.dataset.chip),i=picks.indexOf(p);
+ if(i>=0)picks.splice(i,1);
+ else{if(picks.some(x=>x.id===p.id))return toast('Already in your picks');picks.push(p);if(!p.cover)chipCovers()}
+ renderPicks();
+};
+
+/* ---------- Manual-mode estimates (only used for picks, never for AniList imports) ---------- */
+let MW=null,MR=76;
+$('#mp').onclick=e=>{
+ const b=e.target.closest('.tp');if(!b)return;
+ if(b.dataset.w!==undefined){const k=+b.dataset.w;MW=MW===k?null:k}else MR=+b.dataset.r;
+ document.querySelectorAll('#mp [data-w]').forEach(x=>x.classList.toggle('on',MW===+x.dataset.w));
+ document.querySelectorAll('#mp [data-r]').forEach(x=>x.classList.toggle('on',MR===+x.dataset.r));
+};
+
+/* ---------- wiring ---------- */
+let tt;function toast(m,ms=2600){const t=$('#toast');t.textContent=m;t.classList.remove('hidden');clearTimeout(tt);tt=setTimeout(()=>t.classList.add('hidden'),ms)}
+const open=()=>!$('#story').classList.contains('hidden'),cur=()=>open()?si:sel,pauseIf=()=>{if(open()){paused=true;$('#pz').textContent='▶'}};
+document.addEventListener('click',e=>{
+ const a=e.target.closest('[data-act]');if(!a||a.disabled)return;
+ ({play,save:()=>{pauseIf();saveSlide(cur())},share:()=>{pauseIf();shareSlide(cur())},vshare:shareVideo,vslide:()=>{pauseIf();exportVideo('slide')},vreel:()=>{pauseIf();exportVideo('reel')},mclose:hideModal,vcancel:()=>VC&&VC(),bclose:()=>$('#inapp').classList.add('hidden'),close:closeStory,
+  prev:()=>go(si-1),next:()=>si<LAST&&go(si+1),
+  pause:()=>{paused=!paused;$('#pz').textContent=paused?'▶':'❚❚'}})[a.dataset.act]();
+});
+document.addEventListener('keydown',e=>{if($('#story').classList.contains('hidden'))return;
+ if(e.key==='Escape')closeStory();if(e.key==='ArrowRight'&&si<LAST)go(si+1);if(e.key==='ArrowLeft')go(si-1)});
+renderPicks();renderEmpty();chipCovers();
+if(inApp)$('#inapp').classList.replace('hidden','flex');
+$('#pills').onclick=e=>{const b=e.target.closest('[data-sel]');if(b&&!b.disabled){sel=+b.dataset.sel;showSel()}};
+$('#modal').addEventListener('click',e=>{if(e.target===e.currentTarget)hideModal()});
+</script>
+</body>
+</html>
