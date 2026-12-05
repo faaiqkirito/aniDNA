@@ -340,11 +340,12 @@ if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.protot
 const ua=navigator.userAgent,inApp=/Instagram|FBAN|FBAV|Line|Snapchat/i.test(ua),mobile=/Android|iPhone|iPad|iPod/i.test(ua)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
 let sel=5,VC=null;
 /* Canvas/video loading: CORS-enabled, and routed through the Cloudflare image proxy on *.pages.dev */
-const prox=u=>/^https:\/\//.test(u)&&location.hostname.endsWith('.pages.dev')?'/img?url='+encodeURIComponent(u):u;
-const loadImg=urls=>new Promise(r=>{const l=[].concat(urls).filter(Boolean);if(!l.length)return r(null);let k=0,done=false;
+const loadImg=urls=>new Promise(r=>{const raw=[].concat(urls).filter(Boolean),l=[];
+ raw.forEach(u=>{if(/^https?:\/\//.test(u)){l.push(u+(u.includes('?')?'&':'?')+'cors=1');l.push('https://wsrv.nl/?url='+encodeURIComponent(u)+'&w=450&output=jpg')}else l.push(u)});
+ if(!l.length)return r(null);let k=0,done=false;
  const fin=v=>{if(!done){done=true;r(v)}};
- const t=()=>{if(k>=l.length)return fin(null);const i=new Image();i.crossOrigin='anonymous';i.onload=()=>{i.orig=l[k];fin(i)};i.onerror=()=>{k++;t()};i.src=prox(l[k])};
- t();setTimeout(()=>fin(null),8000)});
+ const t=()=>{if(k>=l.length)return fin(null);const i=new Image();i.crossOrigin='anonymous';i.onload=()=>{i.orig=raw[0];fin(i)};i.onerror=()=>{k++;t()};i.src=l[k]};
+ t();setTimeout(()=>fin(null),12000)});
 const getImgs=()=>S._im||(S._im=(async()=>{const ld=a=>Promise.all(a.map(x=>loadImg([x.cover,x.alt]))),r=await ld(S.picks);r.s=await ld(S.th.s);r.e=await ld(S.th.e);const av=S.imp&&S.imp.u&&S.imp.u.avatar&&S.imp.u.avatar.large;r.a=av?await loadImg([av]):null;return r})());
 function wrap(c,t,w){const out=[];let l='';t.split(' ').forEach(x=>{const n=l?l+' '+x:x;if(c.measureText(n).width>w&&l){out.push(l);l=x}else l=n});out.push(l);return out}
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),seg=(p,a,b)=>1-(1-clamp((p-a)/(b-a)))**3,bo=x=>{x=clamp(x);return 1+2.70158*(x-1)**3+1.70158*(x-1)**2};
