@@ -503,7 +503,7 @@ function getSlideBlob(i){
  const k=slideKey(i);
  if(SLIDE_BLOBS.has(k))return Promise.resolve(SLIDE_BLOBS.get(k));
  if(SLIDE_JOBS.has(k))return SLIDE_JOBS.get(k);
- const p=slideCanvas(i).then(cv=>toBlob(cv)).then(b=>{SLIDE_BLOBS.set(k,b);SLIDE_JOBS.delete(k);return b},e=>{SLIDE_JOBS.delete(k);throw e});
+ const p=slideCanvas(i).then(cv=>toBlob(cv)).then(b=>{if(!b)throw new Error('blob');SLIDE_BLOBS.set(k,b);return b}).finally(()=>SLIDE_JOBS.delete(k));
  SLIDE_JOBS.set(k,p);return p;
 }
 function warmShare(i){
