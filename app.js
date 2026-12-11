@@ -511,7 +511,7 @@ function warmShare(i){
  const run=()=>{getSlideBlob(i).catch(()=>{})};
  if('requestIdleCallback' in window)requestIdleCallback(run,{timeout:2000});else setTimeout(run,800);
 }
-const canShareFiles=f=>{try{return !!(f&&navigator.canShare&&navigator.canShare({files:[f]}))}catch(e){return false}};
+const canShareFiles=f=>{try{return !!(f&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]}))}catch(e){return false}};
 const shareFile=(blob,i)=>{try{return new File([blob],`anidna-slide-${i+1}.png`,{type:'image/png'})}catch(e){return null}};
 function sharePreview(blob,i){
  if(MODAL_URL)URL.revokeObjectURL(MODAL_URL);
@@ -528,15 +528,11 @@ function showShareReady(blob,i){
 }
 /* Called synchronously from the tap so the Web Share sheet opens before the gesture expires. */
 function doShare(blob,i){
- const text=shareText(),f=shareFile(blob,i);
- if(canShareFiles(f)){
-  navigator.share({files:[f],title:'My AniDNA',text}).catch(e=>{if(!e||e.name!=='AbortError')showShareFallback(blob,i)});
-  return;
- }
- if(navigator.share){
-  navigator.share({title:'My AniDNA',text,url:location.href}).catch(e=>{if(!e||e.name!=='AbortError')showShareFallback(blob,i)});
-  return;
- }
+ const text=shareText(),f=shareFile(blob,i),fail=e=>{if(!e||e.name!=='AbortError')showShareFallback(blob,i)};
+ try{
+  if(canShareFiles(f)){navigator.share({files:[f],title:'My AniDNA',text}).catch(fail);return}
+  if(typeof navigator.share==='function'){navigator.share({title:'My AniDNA',text,url:location.href}).catch(fail);return}
+ }catch(e){}
  showShareFallback(blob,i);
 }
 let shareReq=0;
