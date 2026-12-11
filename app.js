@@ -73,10 +73,27 @@ function analyze(all,imp,opt){
  const er=era(ry),ctx={er,mean,rated:!!(imp||opt),div:Object.values(sh).filter(v=>v>=.2).length};
  const rk=AR.map(a=>[a,score(a,sh,ctx)]).sort((x,y)=>y[1]-x[1]);
  S={all,picks:all.slice(0,9),top,persona:mk(rk[0][0]),sub:mk(rk[1][0]),shows:n,eps,mins,mean,studio:studio||'—',sN,era:er,rater:rater(mean),imp,opt:!!opt,est,th:{s:studio?all.filter(a=>a.studios.includes(studio)).slice(0,3):[],e:er?all.filter(a=>a.year&&a.year-a.year%10+'s'===er.dec).slice(0,3):[]}};
+ S.receipts=makeReceipts(S);
  renderResult();
  if(innerWidth<1024)$('#result').scrollIntoView({behavior:'smooth'});
 }
 const score10=p=>p.score?p.score:(p.avg/10).toFixed(1);
+/* ---------- data-driven receipts (small contextual one-liners) ---------- */
+const GENRE_QUIP={Action:'Peace was never an option.',Adventure:'Plot armour: equipped.',Comedy:'Coping mechanism: activated.',Drama:'Emotionally compromised.',Fantasy:'Reality is a suggestion.',Horror:'Sleep is optional.',Mystery:'Trust issues: acquired.','Slice of Life':'Comfort watch supremacy.',Romance:'The heart wants what it wants.','Sci-Fi':'The future called.',Sports:'The training arc never ends.',Supernatural:'Normal is overrated.','Mahou Shoujo':'Sparkle responsibly.',Music:'Main-character soundtrack.',Mecha:'Big robot hours.',Psychological:'Everything is a clue.'};
+function makeReceipts(s){
+ const P=s.persona,top=s.top[0]||{g:'Anime',pct:0},n=s.shows,h=Math.round(s.mins/60);
+ const seed=Math.abs((n*37+s.eps*11+h*7+s.mean*13+top.pct*17+(s.era?parseInt(s.era.dec,10):0))|0);
+ const pick=(a,k=0)=>a[(seed+k*7)%a.length];
+ const showTxt=n===1?'1 show':n+' shows';
+ const showQuip=n>=200?pick(['Certified completionist.','The couch knows you.']):n>=50?pick(['The watchlist is a lifestyle.','A very serious hobby.']):pick(['Quality over quantity.','Curated taste.','Small but mighty.']);
+ const genreQuip=GENRE_QUIP[top.g]||pick(['Taste: confirmed.','A very specific lane.','Respect.']);
+ const eraQuip=pick(['Raised by openings.','The classics chose you.','You peaked at the right time.','A very specific era.']);
+ const archQuip=pick(['A plan and a power-up.','Main character energy.','Dangerous combo.','The group chat is taking notes.']);
+ const studio=s.studio&&s.studio!=='—'?s.studio:'';
+ const studioLine=studio&&s.era&&studio.length<=18?`${studio} + ${s.era.dec}. ${eraQuip}`:s.era?`${s.era.dec} kid. ${eraQuip}`:`${studio||'Your picks'} built this taste.`;
+ const archName=P.name.length<=24?P.name:'Your archetype';
+ return {0:{n:1,text:`${showTxt}. ${showQuip}`},1:{n:2,text:`${top.g} ${top.pct}%. ${genreQuip}`},2:{n:3,text:studioLine},4:{n:4,text:`${archName}. ${archQuip}`}};
+}
 
 /* ---------- Card (HTML) ---------- */
 const tile=(l,v)=>`<div class="rounded-xl bg-white/5 p-3"><p class="text-[10px] uppercase tracking-widest text-white/40">${l}</p><p class="mt-0.5 font-display text-sm font-bold">${esc(v)}</p></div>`;
@@ -183,7 +200,7 @@ $('#sample').onclick=async()=>{
 $('#imp').onclick=doImport;$('#user').addEventListener('keydown',e=>e.key==='Enter'&&doImport());
 
 /* ---------- Story reel (6 slides) ---------- */
-const DUR=4000;let si=0,el=0,paused=false,tm=null;
+const DUR=4000;let si=0,el=0,paused=false,tm=null,fitT=0;
 const L=(i,c,h)=>`<div class="st ${c}" style="--d:${(i*.14).toFixed(2)}s">${h}</div>`;
 const cn=n=>`<span data-n="${n}">0</span>`;
 const thumbs=a=>a.length?`<div class="mt-3 flex justify-center gap-2">${a.map(x=>`<div class="h-16 w-11 overflow-hidden rounded-md ring-1 ring-white/20">${cov(x)}</div>`).join('')}</div>`:'';
@@ -202,10 +219,20 @@ function paint(){
  $('#bars').innerHTML=[0,1,2,3,4,5].map(i=>`<div class="h-1 flex-1 rounded bg-white/25 overflow-hidden"><div class="h-full bg-white" style="width:${i<si?100:i===si?Math.min(100,el/DUR*100):0}%"></div></div>`).join('');
 }
 function countUp(){document.querySelectorAll('#sl [data-n]').forEach(e=>{const n=+e.dataset.n,t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/1300);e.textContent=Math.round(n*(1-(1-k)**3)).toLocaleString();if(k<1)requestAnimationFrame(f)})(t0)})}
+function storyReceipt(n){
+ const rc=$('#rcpt');if(!rc)return;
+ const r=S&&S.receipts&&S.receipts[n];
+ if(!r){rc.classList.add('hidden');rc.innerHTML='';return}
+ rc.style.color=S.persona.aura[0];
+ rc.innerHTML=`<div class="rcl">RECEIPT 0${r.n}</div><p>${esc(r.text)}</p>`;
+ rc.style.bottom=($('#sbar').offsetHeight+14)+'px';
+ rc.classList.remove('hidden');
+}
 function go(n){
  if(n<0)n=0;if(n>LAST)return;si=n;el=n===LAST?DUR:0;
  $('#sl').innerHTML=slideHTML(si);paint();countUp();
- fitSlide();
+ storyReceipt(si);fitSlide();
+ clearTimeout(fitT);fitT=setTimeout(()=>{if(si===n&&!$('#story').classList.contains('hidden'))fitSlide()},120);
  warmShare(si);
  if(si<LAST)startFx();else stopFx();
  if(si===LAST)getImgs().then(im=>{const cv=$('#c5');if(cv)drawSlide(cv.getContext('2d'),540,960,5,1,im)});
@@ -385,10 +412,16 @@ function drawSlide(c,w,h,idx,p,im){
  const fit=(t,x,y,sz,mw,fill,al,wt=700,ref=t)=>{F(wt,sz);while(c.measureText(ref).width>mw*u&&sz>3){sz-=.5;F(wt,sz)}c.fillStyle=fill;c.textAlign=al;c.fillText(t,x*u,y*u)};
  const A=(k,fn)=>{c.save();c.globalAlpha*=k;c.translate(0,(1-k)*3*u);fn();c.restore()};
  const rr=(x,y,ww,hh,q)=>{c.beginPath();c.roundRect(x*u,y*u,ww*u,hh*u,q*u)};
- const lab=(t,y)=>{LS(1.2);let z=4.6;F(700,z,'Inter');while(c.measureText(t).width>88*u&&z>3.2){z-=.2;F(700,z,'Inter')}c.fillStyle=a;c.textAlign='center';c.fillText(t,50*u,y*u);LS(0)};
+ const lab=(t,y)=>{LS(1.2);let z=5;F(700,z,'Inter');while(c.measureText(t).width>88*u&&z>3.5){z-=.2;F(700,z,'Inter')}c.fillStyle=a;c.textAlign='center';c.fillText(t,50*u,y*u);LS(0)};
  const glass=(x,y,ww,hh)=>{rr(x,y,ww,hh,4);c.fillStyle='rgba(255,255,255,.06)';c.fill();c.strokeStyle='rgba(255,255,255,.15)';c.lineWidth=u*.3;c.stroke()};
  const pill=(t,x,y,sz=2.8,pad=2.2)=>{F(500,sz,'Inter');const ww=c.measureText(t).width/u+pad*2,hh=sz*1.85;rr(x,y,ww,hh,hh/2);c.fillStyle='rgba(255,255,255,.08)';c.fill();c.strokeStyle='rgba(255,255,255,.18)';c.lineWidth=u*.3;c.stroke();c.fillStyle='#f1f1f7';c.textAlign='left';c.fillText(t,(x+pad)*u,(y+hh*.68)*u)};
  const pillC=(t,y,z=4)=>{F(500,z,'Inter');pill(t,50-(c.measureText(t).width/u+2*z)/2,y,z,z)};
+ /* Compact contextual receipt: accent label above, quip below (shrunk to fit). */
+ const receipt=y=>{const rc=s.receipts&&s.receipts[idx];if(!rc)return;
+  c.strokeStyle=a;c.lineWidth=u*.45;c.beginPath();c.moveTo(8*u,(y-6)*u);c.lineTo(14*u,(y-6)*u);c.stroke();
+  LS(1.1);F(700,3.5,'Inter');c.fillStyle=a;c.textAlign='left';c.fillText('RECEIPT 0'+rc.n,16*u,(y-6)*u);LS(0);
+  let z=4.6;F(400,z,'Inter');while(z>3.6&&c.measureText(rc.text).width>84*u){z-=.15;F(400,z,'Inter')}
+  c.fillStyle='rgba(241,241,247,.78)';c.textAlign='left';c.fillText(rc.text,8*u,y*u)};
  const cover=(o,m,x,y,cw,ch,al=1)=>{const X=x*u,Y=y*u,W=cw*u,H=ch*u;c.save();c.globalAlpha*=al;c.beginPath();c.roundRect(X,Y,W,H,1.5*u);c.clip();
   if(m){const k=Math.max(W/m.width,H/m.height);c.drawImage(m,X+(W-m.width*k)/2,Y+(H-m.height*k)/2,m.width*k,m.height*k)}
   else{const hh=hue(o.id),f=c.createLinearGradient(X,Y,X+W,Y+H);f.addColorStop(0,`hsl(${hh} 70% 38%)`);f.addColorStop(1,`hsl(${(hh+60)%360} 70% 16%)`);c.fillStyle=f;c.fillRect(X,Y,W,H);T(o.title.slice(0,2),x+cw/2,y+ch/2+2,Math.min(cw*.28,8),'rgba(255,255,255,.75)',700,'center')}
@@ -408,23 +441,26 @@ function drawSlide(c,w,h,idx,p,im){
    c.restore();const rg2=c.createLinearGradient(cx-R,cy-R,cx+R,cy+R);rg2.addColorStop(0,a);rg2.addColorStop(1,b);
    c.beginPath();c.arc(cx,cy,R,0,7);c.strokeStyle=rg2;c.lineWidth=u*.7;c.stroke()});
   A(seg(p,.05,.3),()=>{fit(Math.round(s.shows*seg(p,.05,.7)).toLocaleString(),50,74+dy,30,84,gr,'center',700,s.shows.toLocaleString());T('shows watched',50,84+dy,6.2,'#f1f1f7',500,'center')});
-  A(seg(p,.2,.45),()=>{const e=seg(p,.2,.8);[[27,s.eps,'EPISODES'],[73,Math.round(s.mins/60),'HOURS']].forEach(([x,v,l])=>{fit(Math.round(v*e).toLocaleString(),x,110+dy,12,40,'#fff','center',700,v.toLocaleString());T(l,x,117.5+dy,4.4,'#8c8ca0',500,'center','Inter')})});
-  A(seg(p,.35,.6),()=>{pillC(`${days(s.mins)} days of your life`,128+dy,5.2);if(!s.imp)T('estimated from your picks',50,145+dy,4.2,'#6f6f85',400,'center','Inter')});
+  A(seg(p,.2,.45),()=>{const e=seg(p,.2,.8);[[27,s.eps,'EPISODES'],[73,Math.round(s.mins/60),'HOURS']].forEach(([x,v,l])=>{fit(Math.round(v*e).toLocaleString(),x,110+dy,12,40,'#fff','center',700,v.toLocaleString());T(l,x,117.5+dy,4.8,'#8c8ca0',500,'center','Inter')})});
+  A(seg(p,.35,.6),()=>{pillC(`${days(s.mins)} days of your life`,128+dy,5.2);if(!s.imp)T('estimated from your picks',50,145+dy,4.6,'#6f6f85',400,'center','Inter')});
+  A(seg(p,.5,.7),()=>receipt(166));
  }
  if(idx===1){
   A(seg(p,0,.2),()=>lab('TOP GENRES',40));
   s.top.forEach((t,i)=>{const y=66+i*26,gk=seg(p,.2+i*.12,.8);
    A(seg(p,.1+i*.12,.35+i*.12),()=>{T(t.g,8,y,8.2,'#f1f1f7',700);T(t.pct+'%',92,y,8.2,a,700,'right');
     rr(8,y+5.5,84,4.6,2.3);c.fillStyle='rgba(255,255,255,.1)';c.fill();rr(8,y+5.5,Math.max(4.6,84*t.pct/100*gk),4.6,2.3);c.fillStyle=gr;c.fill()})});
+  A(seg(p,.65,.85),()=>receipt(164));
  }
  if(idx===2){
   A(seg(p,0,.2),()=>lab('STUDIO & ERA',36));
   [['#1 STUDIO',s.studio,s.sN?shw(s.sN):'',46,10,s.th.s,im&&im.s],['PEAK ERA',s.era?s.era.dec:'—',s.era?'most-watched year: '+s.era.year:'',96,15,s.th.e,im&&im.e]].forEach(([l,v,sub,y,sz,th,ti],i)=>A(seg(p,.1+i*.2,.4+i*.2),()=>{glass(8,y,84,46);LS(.8);T(l,14,y+8.5,4.4,'#a8a8bc',700,'left','Inter');LS(0);fit(v,14,y+22.5,sz,72,gr,'left');T(sub,14,y+30,4.8,'#b8b8cc',500,'left','Inter');th.forEach((o,k)=>cover(o,ti&&ti[k],14+k*9.5,y+33,7.3,11))}));
+  A(seg(p,.65,.85),()=>receipt(164));
  }
  if(idx===3){
   const o=s.picks[0],x=36,y=96,pw=28,ph=42;
   A(seg(p,0,.15),()=>lab('RATING PERSONALITY',32));
-  A(seg(p,.05,.3),()=>{T(r.e,50,48,10,'#fff',400,'center','Inter');fit(r.n,50,60,9.2,84,gr,'center');F(400,5.2,'Inter');const dl=wrap(c,r.d,84*u);dl.forEach((l,i)=>T(l,50,67+i*6.3,5.2,'#c0c0d2',400,'center','Inter'));T(`${s.imp?'mean score':s.opt?'your rating style':'your picks’ avg rating'}: ${s.mean}/100`,50,67+dl.length*6.3+1.8,4.4,'#9a9ab0',400,'center','Inter')});
+  A(seg(p,.05,.3),()=>{T(r.e,50,48,10,'#fff',400,'center','Inter');fit(r.n,50,60,9.2,84,gr,'center');F(400,5.2,'Inter');const dl=wrap(c,r.d,84*u);dl.forEach((l,i)=>T(l,50,67+i*6.3,5.2,'#c0c0d2',400,'center','Inter'));T(`${s.imp?'mean score':s.opt?'your rating style':'your picks’ avg rating'}: ${s.mean}/100`,50,67+dl.length*6.3+1.8,4.8,'#9a9ab0',400,'center','Inter')});
   A(seg(p,.3,.5),()=>lab('#1 OBSESSION',88));
   A(seg(p,.4,.7),()=>{glow(50,y+ph/2,40,a,.55);cover(o,im&&im[0],x,y,pw,ph);
    c.save();rr(x,y,pw,ph,1.5);c.clip();const sx=(x-20+(pw+40)*seg(p,.55,.95))*u,g=c.createLinearGradient(sx,0,sx+16*u,0);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,'rgba(255,255,255,.4)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,w,h);c.restore();
@@ -438,8 +474,9 @@ function drawSlide(c,w,h,idx,p,im){
   const ent=fxEntrance(P.fx,p);
   c.save();c.translate((50+ent.dx)*u,(90+ent.dy)*u);c.rotate(ent.rot);const sc=Math.max(.001,ent.sc);c.scale(sc,sc);F(400,34,'Inter');c.textAlign='center';c.fillStyle='#fff';c.fillText(P.e,0,0);c.restore();
   A(seg(p,.3,.55),()=>{F(700,11);const nl=wrap(c,P.name,84*u);nl.forEach((l,i)=>T(l,50,112+i*12,11,gr,700,'center'));
-   const y=112+(nl.length-1)*12+10;F(400,5.4,'Inter');const dl=wrap(c,P.d,76*u);dl.forEach((l,i)=>T(l,50,y+i*7,5.4,'#c4c4d4',400,'center','Inter'));
+   const y=112+(nl.length-1)*12+10;F(400,5.6,'Inter');const dl=wrap(c,P.d,76*u);dl.forEach((l,i)=>T(l,50,y+i*7,5.6,'#c4c4d4',400,'center','Inter'));
    pillC(`Secondary: ${s.sub.e} ${s.sub.name}`,y+(dl.length-1)*7+5,5)});
+  A(seg(p,.55,.75),()=>receipt(169));
  }
  if(idx===5){
   let pb=0;
@@ -481,7 +518,7 @@ async function showSel(){
 /* ---------- modal, save & share ---------- */
 const modal=h=>{$('#mbody').innerHTML=h;$('#modal').classList.replace('hidden','flex')};
 let MODAL_URL=null;
-const hideModal=()=>{VC=null;if(MODAL_URL){URL.revokeObjectURL(MODAL_URL);MODAL_URL=null}$('#modal').classList.replace('flex','hidden')};
+const hideModal=()=>{VC=null;if(MODAL_URL){URL.revokeObjectURL(MODAL_URL);MODAL_URL=null}$('#modal').classList.replace('flex','hidden');$('#mbody').innerHTML=''};
 const showMsg=(t,m)=>modal(`<p class="font-display text-lg font-bold">${t}</p><p class="mt-2 text-sm text-white/70">${m}</p><button class="btn btn-p mt-4" data-act="mclose">OK</button>`);
 function showSave(cv,i,note){
  let url;try{url=cv.toDataURL('image/png')}catch(e){return showMsg('Couldn’t prepare the image','Please try again, or open this page in Chrome/Safari.')}
@@ -489,7 +526,7 @@ function showSave(cv,i,note){
 }
 async function saveBlob(blob,name){
  try{if(window.claude&&claude.use){const d=await claude.use('downloads');if(d){await d.save({filename:name,data:blob});return}}}catch(e){if(e&&e.code==='declined')return}
- const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+ const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
 async function saveSlide(i){
  toast('Rendering slide…');let cv;
@@ -497,7 +534,7 @@ async function saveSlide(i){
  if(inApp||mobile)return showSave(cv,i);
  try{await saveBlob(await toBlob(cv),`anidna-slide-${i+1}.png`)}catch(e){showSave(cv,i)}
 }
-const shareText=()=>`I’m a ${S.persona.name} ${S.persona.e} (+ ${S.sub.name}) — ${S.rater.n}, top genres: ${S.top.map(t=>t.g).join(', ')}. Find your Anime DNA with AniDNA!`;
+const shareText=()=>{const rc=S.receipts&&S.receipts[1];return `I’m a ${S.persona.name} ${S.persona.e} (+ ${S.sub.name}) — ${S.rater.n}, top genres: ${S.top.map(t=>t.g).join(', ')}.${rc?`\n\n🧾 ${rc.text}`:''}\n\nFind your Anime DNA with AniDNA!`};
 const slideKey=i=>slideVer+':'+i;
 function getSlideBlob(i){
  const k=slideKey(i);
@@ -587,7 +624,7 @@ async function exportVideo(mode){
  const type=mt.split(';')[0],blob=new Blob(ch,{type});if(!blob.size)return bad();
  const ext=type==='video/mp4'?'mp4':'webm',name=(single?`anidna-slide-${idx+1}`:'anidna-wrapped')+'.'+ext;
  LV={blob,type,name};if(ext==='webm')toast('Saved as .webm — Chrome and Safari 17+ can record MP4 directly.',4500);
- if(inApp||mobile){const url=URL.createObjectURL(blob);return modal(`<p class="font-display text-lg font-bold">Your video is ready</p><video src="${url}" controls playsinline class="mx-auto mt-3 max-h-[60vh] rounded-xl"></video><div class="mt-3 flex flex-wrap justify-center gap-2"><a href="${url}" download="${name}" class="btn btn-p inline-block">⬇ Save video</a><button class="btn" data-act="vshare">↗ Share Video</button></div><p class="mt-2 text-xs text-white/50">If saving is blocked, open this page in Chrome/Safari.</p>`)}
+ if(inApp||mobile){if(MODAL_URL)URL.revokeObjectURL(MODAL_URL);const url=MODAL_URL=URL.createObjectURL(blob);return modal(`<p class="font-display text-lg font-bold">Your video is ready</p><video src="${url}" controls playsinline class="mx-auto mt-3 max-h-[60vh] rounded-xl"></video><div class="mt-3 flex flex-wrap justify-center gap-2"><a href="${url}" download="${name}" class="btn btn-p inline-block">⬇ Save video</a><button class="btn" data-act="vshare">↗ Share Video</button></div><p class="mt-2 text-xs text-white/50">If saving is blocked, open this page in Chrome/Safari. Long-press the video to save it to your camera roll.</p>`)}
  await saveBlob(blob,name);
 }
 
@@ -596,12 +633,19 @@ function fitSlide(){
  const sl=$('#sl').firstElementChild;if(!sl)return;
  let w=sl.firstElementChild;
  if(!w||!w.classList.contains('sw')){w=document.createElement('div');w.className='sw';while(sl.firstChild)w.appendChild(sl.firstChild);sl.appendChild(w)}
- const top=$('#bars').parentElement.offsetHeight+6,bot=$('#sbar').offsetHeight+10;
+ const rc=$('#rcpt'),hasRc=rc&&!rc.classList.contains('hidden');
+ const top=$('#bars').parentElement.offsetHeight+6,bot=$('#sbar').offsetHeight+(hasRc?76:10);
  sl.style.padding=`${top}px 20px ${bot}px`;w.style.transform='';
  const k=Math.min(1,($('#stage').clientHeight-top-bot)/w.offsetHeight);
  if(k<1)w.style.transform=`scale(${k.toFixed(3)})`;
 }
-addEventListener('resize',()=>{if(!$('#story').classList.contains('hidden'))fitSlide()});
+let fxFitT=0;
+function onViewport(){
+ if($('#story').classList.contains('hidden'))return;
+ storyReceipt(si);fitSlide();clearTimeout(fxFitT);
+ fxFitT=setTimeout(()=>{if(!$('#story').classList.contains('hidden')&&si<LAST)startFx()},250);
+}
+addEventListener('resize',onViewport);addEventListener('orientationchange',onViewport);
 
 /* ---------- Quick-tap popular chips ---------- */
 const CH=[
