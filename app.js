@@ -2,7 +2,8 @@ const API='https://graphql.anilist.co',$=s=>document.querySelector(s);
 const M='id title{romaji english} coverImage{extraLarge large} genres episodes duration seasonYear averageScore studios(isMain:true){nodes{name}}';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rg=(h,a)=>{const n=parseInt(h.slice(1),16);return `rgba(${n>>16},${n>>8&255},${n&255},${a})`};
-let S=null,picks=[],R={};
+let S=null,picks=[],R={},slideVer=0,lastImgs=null,drawSeq=0;
+const SLIDE_BLOBS=new Map(),SLIDE_JOBS=new Map();
 const LAST=5;
 
 async function gql(query,variables){
@@ -92,7 +93,7 @@ function renderEmpty(){
 function renderResult(){
  const s=S;
  $('#stats').innerHTML=[['Anime Watched',(s.est?'~':'')+s.shows.toLocaleString()],[s.imp?'Time Watched':'Est. Time',`${hrs(s.mins)}h · ${days(s.mins)}d`],['Rater Personality',s.rater.n],['#1 Studio',s.studio],['Peak Era',s.era?s.era.dec:'—'],[s.imp?'Mean Score':s.opt?'Your Rating':'Avg Rating',s.mean+'/100']].map(([l,v])=>tile(l,v)).join('');
- S._im=null;sel=5;$('#slot').innerHTML='<canvas id="pv" width="540" height="960" style="width:100%;height:100%;border-radius:6cqw"></canvas>';showSel();
+ S._im=null;lastImgs=null;sel=5;slideVer++;SLIDE_BLOBS.clear();SLIDE_JOBS.clear();$('#slot').innerHTML='<canvas id="pv" width="540" height="960" style="width:100%;height:100%;border-radius:6cqw"></canvas>';showSel();
  $('#meta').textContent=s.imp?`@${s.imp.u.name} · full AniList history, top 9 by your score`:'Built from your picks';
  document.querySelectorAll('#result button').forEach(b=>b.disabled=false);
 }
@@ -205,6 +206,7 @@ function go(n){
  if(n<0)n=0;if(n>LAST)return;si=n;el=n===LAST?DUR:0;
  $('#sl').innerHTML=slideHTML(si);paint();countUp();
  fitSlide();
+ warmShare(si);
  if(si===LAST)getImgs().then(im=>{const cv=$('#c5');if(cv)drawSlide(cv.getContext('2d'),540,960,5,1,im)});
 }
 function play(){
@@ -217,14 +219,43 @@ function closeStory(){clearInterval(tm);$('#story').classList.replace('flex','hi
 if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(r,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
 const ua=navigator.userAgent,inApp=/Instagram|FBAN|FBAV|Line|Snapchat/i.test(ua),mobile=/Android|iPhone|iPad|iPod/i.test(ua)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
 let sel=5,VC=null;
-/* Canvas/video image loader: tries direct AniList with ?cors=1 cache-buster first, then wsrv.nl, then /img */
-const loadImg=urls=>new Promise(r=>{const raw=[].concat(urls).filter(Boolean),l=[];
- raw.forEach(u=>{if(/^https?:\/\//.test(u)){l.push(u+(u.includes('?')?'&':'?')+'cors=1');l.push('https://wsrv.nl/?url='+encodeURIComponent(u)+'&w=450&output=jpg');l.push('/img?url='+encodeURIComponent(u))}else l.push(u)});
- if(!l.length)return r(null);let k=0,done=false;
- const fin=v=>{if(!done){done=true;r(v)}};
- const t=()=>{if(k>=l.length)return fin(null);const i=new Image();i.crossOrigin='anonymous';i.onload=()=>{i.orig=raw[0];fin(i)};i.onerror=()=>{k++;t()};i.src=l[k]};
- t();setTimeout(()=>fin(null),12000)});
-const getImgs=()=>S._im||(S._im=(async()=>{const ld=a=>Promise.all(a.map(x=>loadImg([x.cover,x.alt]))),r=await ld(S.picks);r.s=await ld(S.th.s);r.e=await ld(S.th.e);const av=S.imp&&S.imp.u&&S.imp.u.avatar&&S.imp.u.avatar.large;r.a=av?await loadImg([av]):null;return r})());
+/* Canvas/video image loader: direct AniList URL first (it sends CORS + Vary: origin, so the browser cache is reused),
+   then a ?cors=1 retry for stale cached responses, then the Cloudflare Pages /img proxy. No third-party proxy. */
+const IMG_CACHE=new Map(),IMG_INFLIGHT=new Map(),IMG_CACHE_MAX=48;
+const imgCachePut=(k,v)=>{if(!k)return;IMG_CACHE.delete(k);IMG_CACHE.set(k,v);if(IMG_CACHE.size>IMG_CACHE_MAX)IMG_CACHE.delete(IMG_CACHE.keys().next().value)};
+const imgCandidates=u=>/^https?:\/\//i.test(u)?[u,u+(u.includes('?')?'&':'?')+'cors=1','/img?url='+encodeURIComponent(u)]:[u];
+const imgTry=(src,ms)=>new Promise(res=>{
+ let done=false,t=null;const finish=v=>{if(done)return;done=true;if(t)clearTimeout(t);res(v)};
+ const i=new Image();i.crossOrigin='anonymous';
+ t=setTimeout(()=>finish(null),ms);
+ i.onload=()=>finish(i);i.onerror=()=>finish(null);
+ try{i.src=src}catch(e){finish(null)}
+});
+const imgLoad=u=>{
+ if(IMG_CACHE.has(u))return Promise.resolve(IMG_CACHE.get(u));
+ if(IMG_INFLIGHT.has(u))return IMG_INFLIGHT.get(u);
+ const p=(async()=>{
+  const deadline=performance.now()+5000;
+  for(const src of imgCandidates(u)){
+   const left=deadline-performance.now();if(left<=0)break;
+   const im=await imgTry(src,Math.min(2500,left));
+   if(im){im.orig=u;imgCachePut(u,im);return im}
+  }
+  return null;
+ })().catch(()=>null).then(im=>{IMG_INFLIGHT.delete(u);return im});
+ IMG_INFLIGHT.set(u,p);return p;
+};
+const loadImg=async urls=>{
+ const list=[].concat(urls).filter(Boolean);
+ for(const u of list){const im=await imgLoad(u);if(im)return im}
+ return null;
+};
+const loadAll=arr=>Promise.all(arr.map(x=>loadImg([x.cover,x.alt])));
+const getImgs=()=>S._im||(S._im=(async()=>{
+ const av=S.imp&&S.imp.u&&S.imp.u.avatar&&S.imp.u.avatar.large;
+ const [p,s,e,a]=await Promise.all([loadAll(S.picks),loadAll(S.th.s),loadAll(S.th.e),av?loadImg([av]):Promise.resolve(null)]);
+ p.s=s;p.e=e;p.a=a;return p;
+})());
 function wrap(c,t,w){const out=[];let l='';t.split(' ').forEach(x=>{const n=l?l+' '+x:x;if(c.measureText(n).width>w&&l){out.push(l);l=x}else l=n});out.push(l);return out}
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),seg=(p,a,b)=>1-(1-clamp((p-a)/(b-a)))**3,bo=x=>{x=clamp(x);return 1+2.70158*(x-1)**3+1.70158*(x-1)**2};
 
@@ -320,12 +351,22 @@ async function slideCanvas(i){
 const toBlob=cv=>new Promise(r=>cv.toBlob(r,'image/png'));
 async function showSel(){
  document.querySelectorAll('#pills .pl').forEach((b,i)=>b.classList.toggle('on',i===sel));
- const im=await getImgs(),cv=$('#pv');if(cv)drawSlide(cv.getContext('2d'),540,960,sel,1,im);
+ const cv=$('#pv');if(!cv)return;
+ const ctx=cv.getContext('2d'),my=++drawSeq;
+ try{drawSlide(ctx,540,960,sel,1,lastImgs)}catch(e){}
+ try{
+  const im=await getImgs();
+  if(my!==drawSeq||!cv.isConnected)return;
+  lastImgs=im;
+  drawSlide(ctx,540,960,sel,1,im);
+  warmShare(sel);
+ }catch(e){if(my===drawSeq)toast('Couldn’t load cover art — showing placeholders')}
 }
 
 /* ---------- modal, save & share ---------- */
 const modal=h=>{$('#mbody').innerHTML=h;$('#modal').classList.replace('hidden','flex')};
-const hideModal=()=>{VC=null;$('#modal').classList.replace('flex','hidden')};
+let MODAL_URL=null;
+const hideModal=()=>{VC=null;if(MODAL_URL){URL.revokeObjectURL(MODAL_URL);MODAL_URL=null}$('#modal').classList.replace('flex','hidden')};
 const showMsg=(t,m)=>modal(`<p class="font-display text-lg font-bold">${t}</p><p class="mt-2 text-sm text-white/70">${m}</p><button class="btn btn-p mt-4" data-act="mclose">OK</button>`);
 function showSave(cv,i,note){
  let url;try{url=cv.toDataURL('image/png')}catch(e){return showMsg('Couldn’t prepare the image','Please try again, or open this page in Chrome/Safari.')}
@@ -341,14 +382,57 @@ async function saveSlide(i){
  if(inApp||mobile)return showSave(cv,i);
  try{await saveBlob(await toBlob(cv),`anidna-slide-${i+1}.png`)}catch(e){showSave(cv,i)}
 }
-async function shareSlide(i){
- let cv;try{cv=await slideCanvas(i)}catch(e){return showMsg('Couldn’t render the slide','Please try again.')}
- const text=`I’m a ${S.persona.name} ${S.persona.e} (+ ${S.sub.name}) — ${S.rater.n}, top genres: ${S.top.map(t=>t.g).join(', ')}. Find your Anime DNA with AniDNA!`;
- let blob;try{blob=await toBlob(cv);const f=new File([blob],`anidna-slide-${i+1}.png`,{type:'image/png'});
-  if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'My AniDNA',text});return}}catch(e){if(e&&e.name==='AbortError')return}
- try{await navigator.clipboard.writeText(text)}catch(e){}
- if(inApp||mobile||!blob)return showSave(cv,i,'Sharing isn’t available here — message copied. Save the image instead:');
- await saveBlob(blob,`anidna-slide-${i+1}.png`);toast('Slide saved · message copied to clipboard');
+const shareText=()=>`I’m a ${S.persona.name} ${S.persona.e} (+ ${S.sub.name}) — ${S.rater.n}, top genres: ${S.top.map(t=>t.g).join(', ')}. Find your Anime DNA with AniDNA!`;
+const slideKey=i=>slideVer+':'+i;
+function getSlideBlob(i){
+ const k=slideKey(i);
+ if(SLIDE_BLOBS.has(k))return Promise.resolve(SLIDE_BLOBS.get(k));
+ if(SLIDE_JOBS.has(k))return SLIDE_JOBS.get(k);
+ const p=slideCanvas(i).then(cv=>toBlob(cv)).then(b=>{SLIDE_BLOBS.set(k,b);SLIDE_JOBS.delete(k);return b},e=>{SLIDE_JOBS.delete(k);throw e});
+ SLIDE_JOBS.set(k,p);return p;
+}
+function warmShare(i){
+ if(!S)return;
+ const run=()=>{getSlideBlob(i).catch(()=>{})};
+ if('requestIdleCallback' in window)requestIdleCallback(run,{timeout:2000});else setTimeout(run,800);
+}
+const canShareFiles=f=>{try{return !!(f&&navigator.canShare&&navigator.canShare({files:[f]}))}catch(e){return false}};
+const shareFile=(blob,i)=>{try{return new File([blob],`anidna-slide-${i+1}.png`,{type:'image/png'})}catch(e){return null}};
+function sharePreview(blob,i){
+ if(MODAL_URL)URL.revokeObjectURL(MODAL_URL);
+ MODAL_URL=URL.createObjectURL(blob);
+ return `<img src="${MODAL_URL}" alt="AniDNA slide ${i+1}" class="mx-auto mt-3 max-h-[55vh] rounded-xl">`;
+}
+function showShareFallback(blob,i){
+ const img=sharePreview(blob,i);
+ modal(`<p class="font-display text-lg font-bold">Share Slide ${i+1}</p>${img}<p class="mt-3 text-sm text-white/70">This browser can’t open the share sheet. Copy the caption, then attach the image in WhatsApp or Instagram.</p><div class="mt-3 grid gap-2"><button class="btn btn-p" data-act="copycap">📋 Copy caption</button><a class="btn inline-block" href="${MODAL_URL}" download="anidna-slide-${i+1}.png">⬇ Save PNG</a></div>`);
+}
+function showShareReady(blob,i){
+ const img=sharePreview(blob,i);
+ modal(`<p class="font-display text-lg font-bold">Slide ${i+1} is ready</p>${img}<div class="mt-3 grid gap-2"><button class="btn btn-p" data-act="doshare" data-i="${i}">↗ Share now</button><button class="btn" data-act="copycap">📋 Copy caption</button><a class="btn inline-block" href="${MODAL_URL}" download="anidna-slide-${i+1}.png">⬇ Save PNG</a></div><p class="mt-2 text-xs text-white/50">WhatsApp, Instagram and other apps appear in your device’s share sheet.</p>`);
+}
+/* Called synchronously from the tap so the Web Share sheet opens before the gesture expires. */
+function doShare(blob,i){
+ const text=shareText(),f=shareFile(blob,i);
+ if(canShareFiles(f)){
+  navigator.share({files:[f],title:'My AniDNA',text}).catch(e=>{if(!e||e.name!=='AbortError')showShareFallback(blob,i)});
+  return;
+ }
+ if(navigator.share){
+  navigator.share({title:'My AniDNA',text,url:location.href}).catch(e=>{if(!e||e.name!=='AbortError')showShareFallback(blob,i)});
+  return;
+ }
+ showShareFallback(blob,i);
+}
+let shareReq=0;
+function shareSlide(i){
+ const my=++shareReq,cached=SLIDE_BLOBS.get(slideKey(i));
+ if(cached){doShare(cached,i);return}
+ modal(`<p class="font-display text-lg font-bold">Preparing slide ${i+1}…</p><div class="mt-3 h-2 overflow-hidden rounded bg-white/10"><div class="h-full rounded bg-gradient-to-r from-cyan-400 to-violet-500" style="width:100%;animation:pulse2 1.2s ease-in-out infinite"></div></div><p class="mt-2 text-xs text-white/40">Rendering the image — then you can share it.</p><button class="btn mt-4" data-act="mclose">Cancel</button>`);
+ getSlideBlob(i).then(b=>{
+  if(my!==shareReq||$('#modal').classList.contains('hidden'))return;
+  showShareReady(b,i);
+ }).catch(()=>{if(my===shareReq)showMsg('Couldn’t prepare the slide','Please try again.')});
 }
 
 /* ---------- video export (requestAnimationFrame): one slide = 5s, full reel = 24s ---------- */
@@ -464,7 +548,9 @@ document.addEventListener('click',e=>{
  const a=e.target.closest('[data-act]');if(!a||a.disabled)return;
  ({play,save:()=>{pauseIf();saveSlide(cur())},share:()=>{pauseIf();shareSlide(cur())},vshare:shareVideo,vslide:()=>{pauseIf();exportVideo('slide')},vreel:()=>{pauseIf();exportVideo('reel')},mclose:hideModal,vcancel:()=>VC&&VC(),bclose:()=>$('#inapp').classList.add('hidden'),close:closeStory,
   prev:()=>go(si-1),next:()=>si<LAST&&go(si+1),
-  pause:()=>{paused=!paused;$('#pz').textContent=paused?'▶':'❚❚'}})[a.dataset.act]();
+  doshare:el=>{const i=+el.dataset.i,b=SLIDE_BLOBS.get(slideKey(i));if(b)doShare(b,i);else{hideModal();shareSlide(i)}},
+  copycap:()=>{navigator.clipboard.writeText(shareText()).then(()=>toast('Caption copied')).catch(()=>toast('Couldn’t copy caption'))},
+  pause:()=>{paused=!paused;$('#pz').textContent=paused?'▶':'❚❚'}})[a.dataset.act](a);
 });
 document.addEventListener('keydown',e=>{if($('#story').classList.contains('hidden'))return;
  if(e.key==='Escape')closeStory();if(e.key==='ArrowRight'&&si<LAST)go(si+1);if(e.key==='ArrowLeft')go(si-1)});
