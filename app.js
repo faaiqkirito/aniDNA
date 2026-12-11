@@ -634,7 +634,7 @@ function fitSlide(){
  let w=sl.firstElementChild;
  if(!w||!w.classList.contains('sw')){w=document.createElement('div');w.className='sw';while(sl.firstChild)w.appendChild(sl.firstChild);sl.appendChild(w)}
  const rc=$('#rcpt'),hasRc=rc&&!rc.classList.contains('hidden');
- const top=$('#bars').parentElement.offsetHeight+6,bot=$('#sbar').offsetHeight+(hasRc?76:10);
+ const top=$('#bars').parentElement.offsetHeight+6,bot=$('#sbar').offsetHeight+(hasRc?Math.max(76,rc.offsetHeight+24):10);
  sl.style.padding=`${top}px 20px ${bot}px`;w.style.transform='';
  const k=Math.min(1,($('#stage').clientHeight-top-bot)/w.offsetHeight);
  if(k<1)w.style.transform=`scale(${k.toFixed(3)})`;
