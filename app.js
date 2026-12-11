@@ -23,24 +23,24 @@ window.fb=el=>{if(el.dataset.f){const f=el.dataset.f;el.dataset.f='';el.src=f;re
 
 /* ---------- 18-archetype vibe engine ---------- */
 const AR=[
-['Isekai Strategist','🗡️','You chart new worlds and conquer them with a plan.',['#34d399','#22d3ee'],{Fantasy:1,Adventure:1},[['Fantasy','Adventure']]],
-['Mastermind Tactician','🧠','Three moves ahead, always. Plot twists are your comfort food.',['#a855f7','#ec4899'],{Psychological:1.5,Thriller:1.2,Mystery:.8},[['Psychological','Thriller']]],
-['Soulful Wanderer','🌸','You watch with your whole heart and stay for the quiet moments.',['#fb923c','#f472b6'],{Drama:1,'Slice of Life':1.2},[['Drama','Slice of Life']]],
-['Cyberpunk Visionary','🤖','Neon skylines, big ideas, and a soft spot for the future.',['#22d3ee','#d946ef'],{'Sci-Fi':1.2,Mecha:1.4},[['Sci-Fi','Mecha']]],
-['Shonen Vanguard','🔥','Friendship, fire, and a power-up always on the horizon.',['#fb923c','#ef4444'],{Action:1.2,Adventure:.8,Comedy:.4},[['Action','Adventure']]],
-['Hopeless Romantic','💘','Every glance is a plot point, and you are here for all of it.',['#ff4d8d','#ffb3c7'],{Romance:1.5,'Slice of Life':.6},[['Romance','Slice of Life']]],
-['Midnight Theorist','🌙','You read the clues, trust the dread, and stay up for the reveal.',['#6366f1','#0ea5e9'],{Horror:1.5,Mystery:1.3},[['Horror','Mystery']]],
-['Underdog Grinder','🏆','You believe in sweat, rivalry, and the comeback arc.',['#facc15','#f97316'],{Sports:1.6,Drama:.5},[['Sports','Drama']]],
-['Cozy Chaos','☕','Maximum comfort, maximum nonsense, zero regrets.',['#fde047','#4ade80'],{Comedy:1.2,'Slice of Life':1.2},[['Comedy','Slice of Life']]],
-['Melodic Soul','🎹','You feel every note, and every ending hits twice.',['#38bdf8','#a78bfa'],{Music:1.8,Drama:.6},[['Music','Drama']]],
-['Cursed Vanguard','⛓️','You live for dark powers, sharp fights, and heavy prices.',['#ef4444','#7c3aed'],{Supernatural:1.2,Action:.6},[['Supernatural','Action']]],
-['Nostalgic Veteran','📼','You were here for the classics, and you still know every opening.',['#f59e0b','#94a3b8'],{},[]],
-['Hype Optimist','🌟','You find the magic in almost everything you watch.',['#a3e635','#22d3ee'],{},[]],
-['Mahou Mystic','✨','Sparkle, symbolism, and a little cosmic magic.',['#f0abfc','#67e8f9'],{'Mahou Shoujo':2,Fantasy:.5,Supernatural:.5},[['Mahou Shoujo','Fantasy']]],
-['Starbound Explorer','🚀','You chase horizons, ruins, and the next big discovery.',['#3b82f6','#22d3ee'],{'Sci-Fi':1.2,Adventure:.8},[['Sci-Fi','Adventure']]],
-['Picky Critic','🎯','Top scores are earned, never given.',['#e11d48','#94a3b8'],{},[]],
-['Dark Fantasy Drifter','🐺','Grim worlds, sharp blades, and beauty in the ruins.',['#be123c','#0f766e'],{Fantasy:.8,Horror:.8,Psychological:.4},[['Fantasy','Horror']]],
-['Genre Chameleon','🦎','Your taste has no borders, and you refuse to pick a lane.',['#22d3ee','#a78bfa'],{},[]]
+['Isekai Strategist','🗡️','You chart new worlds and conquer them with a plan.',['#34d399','#22d3ee'],{Fantasy:1,Adventure:1},[['Fantasy','Adventure']],'portal'],
+['Mastermind Tactician','🧠','Three moves ahead, always. Plot twists are your comfort food.',['#a855f7','#ec4899'],{Psychological:1.5,Thriller:1.2,Mystery:.8},[['Psychological','Thriller']],'network'],
+['Soulful Wanderer','🌸','You watch with your whole heart and stay for the quiet moments.',['#fb923c','#f472b6'],{Drama:1,'Slice of Life':1.2},[['Drama','Slice of Life']],'petals'],
+['Cyberpunk Visionary','🤖','Neon skylines, big ideas, and a soft spot for the future.',['#22d3ee','#d946ef'],{'Sci-Fi':1.2,Mecha:1.4},[['Sci-Fi','Mecha']],'glitch'],
+['Shonen Vanguard','🔥','Friendship, fire, and a power-up always on the horizon.',['#fb923c','#ef4444'],{Action:1.2,Adventure:.8,Comedy:.4},[['Action','Adventure']],'speed'],
+['Hopeless Romantic','💘','Every glance is a plot point, and you are here for all of it.',['#ff4d8d','#ffb3c7'],{Romance:1.5,'Slice of Life':.6},[['Romance','Slice of Life']],'hearts'],
+['Midnight Theorist','🌙','You read the clues, trust the dread, and stay up for the reveal.',['#6366f1','#0ea5e9'],{Horror:1.5,Mystery:1.3},[['Horror','Mystery']],'fog'],
+['Underdog Grinder','🏆','You believe in sweat, rivalry, and the comeback arc.',['#facc15','#f97316'],{Sports:1.6,Drama:.5},[['Sports','Drama']],'embers'],
+['Cozy Chaos','☕','Maximum comfort, maximum nonsense, zero regrets.',['#fde047','#4ade80'],{Comedy:1.2,'Slice of Life':1.2},[['Comedy','Slice of Life']],'bubbles'],
+['Melodic Soul','🎹','You feel every note, and every ending hits twice.',['#38bdf8','#a78bfa'],{Music:1.8,Drama:.6},[['Music','Drama']],'equalizer'],
+['Cursed Vanguard','⛓️','You live for dark powers, sharp fights, and heavy prices.',['#ef4444','#7c3aed'],{Supernatural:1.2,Action:.6},[['Supernatural','Action']],'chains'],
+['Nostalgic Veteran','📼','You were here for the classics, and you still know every opening.',['#f59e0b','#94a3b8'],{},[],'vhs'],
+['Hype Optimist','🌟','You find the magic in almost everything you watch.',['#a3e635','#22d3ee'],{},[],'confetti'],
+['Mahou Mystic','✨','Sparkle, symbolism, and a little cosmic magic.',['#f0abfc','#67e8f9'],{'Mahou Shoujo':2,Fantasy:.5,Supernatural:.5},[['Mahou Shoujo','Fantasy']],'sparkle'],
+['Starbound Explorer','🚀','You chase horizons, ruins, and the next big discovery.',['#3b82f6','#22d3ee'],{'Sci-Fi':1.2,Adventure:.8},[['Sci-Fi','Adventure']],'stars'],
+['Picky Critic','🎯','Top scores are earned, never given.',['#e11d48','#94a3b8'],{},[],'target'],
+['Dark Fantasy Drifter','🐺','Grim worlds, sharp blades, and beauty in the ruins.',['#be123c','#0f766e'],{Fantasy:.8,Horror:.8,Psychological:.4},[['Fantasy','Horror']],'darkfog'],
+['Genre Chameleon','🦎','Your taste has no borders, and you refuse to pick a lane.',['#22d3ee','#a78bfa'],{},[],'chameleon']
 ];
 const GW={Action:.35,Drama:.45,Comedy:.7,Adventure:.7,Fantasy:.9};
 function score(a,sh,c){
@@ -53,7 +53,7 @@ function score(a,sh,c){
  if(nm==='Genre Chameleon')s=c.div/10*.9;
  return s;
 }
-const mk=a=>({name:a[0],e:a[1],d:a[2],aura:a[3]});
+const mk=a=>({name:a[0],e:a[1],d:a[2],aura:a[3],fx:a[6]||'sparkle'});
 const rater=m=>m>=82?{n:'Hype Optimist',e:'😍',d:'You get hyped easily and find the magic in almost everything.'}:m>=72?{n:'Chill Watcher',e:'🍿',d:'Relaxed and easygoing: you’re here for a good time.'}:{n:'Picky Critic',e:'🎯',d:'You’re picky, so a high score from you really means something.'};
 function era(p){const d={},y={};p.forEach(([a,c])=>{if(!a)return;d[a-a%10]=(d[a-a%10]||0)+c;y[a]=(y[a]||0)+c});const mx=o=>Object.entries(o).sort((a,b)=>b[1]-a[1])[0];const D=mx(d),Y=D&&mx(Object.fromEntries(Object.entries(y).filter(([k])=>k-k%10==D[0])));return D?{dec:D[0]+'s',year:Y[0]}:null}
 const shw=n=>n+(n===1?' show':' shows'),hrs=m=>Math.round(m/60).toLocaleString(),days=m=>(m/1440).toFixed(1);
@@ -207,13 +207,35 @@ function go(n){
  $('#sl').innerHTML=slideHTML(si);paint();countUp();
  fitSlide();
  warmShare(si);
+ if(si<LAST)startFx();else stopFx();
  if(si===LAST)getImgs().then(im=>{const cv=$('#c5');if(cv)drawSlide(cv.getContext('2d'),540,960,5,1,im)});
 }
 function play(){
  si=0;paused=false;$('#pz').textContent='❚❚';
  $('#story').classList.replace('hidden','flex');go(0);clearInterval(tm);
  tm=setInterval(()=>{if(paused||si===LAST)return;el+=50;paint();if(el>=DUR)go(si+1)},50)}
-function closeStory(){clearInterval(tm);$('#story').classList.replace('flex','hidden')}
+function closeStory(){clearInterval(tm);stopFx();$('#story').classList.replace('flex','hidden')}
+let fxRAF=0,fxT0=0;
+function stopFx(){
+ if(fxRAF)cancelAnimationFrame(fxRAF);fxRAF=0;
+ const cv=$('#fx');if(cv){const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height)}
+}
+function startFx(){
+ stopFx();
+ if(FX_REDUCED||!S)return;
+ const cv=$('#fx');if(!cv)return;
+ const r=cv.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
+ cv.width=Math.max(1,Math.round(r.width*dpr));cv.height=Math.max(1,Math.round(r.height*dpr));
+ const ctx=cv.getContext('2d');
+ fxT0=performance.now();
+ const loop=t=>{
+  const p=((t-fxT0)%7000)/7000;
+  ctx.clearRect(0,0,cv.width,cv.height);
+  fxLayer(ctx,cv.width,cv.height,p,S.persona,si===4?'bold':'bg');
+  fxRAF=requestAnimationFrame(loop);
+ };
+ fxRAF=requestAnimationFrame(loop);
+}
 
 /* ---------- Unified slide renderer (PNG, preview & video) ---------- */
 if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(r,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
@@ -259,6 +281,96 @@ const getImgs=()=>S._im||(S._im=(async()=>{
 function wrap(c,t,w){const out=[];let l='';t.split(' ').forEach(x=>{const n=l?l+' '+x:x;if(c.measureText(n).width>w&&l){out.push(l);l=x}else l=n});out.push(l);return out}
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),seg=(p,a,b)=>1-(1-clamp((p-a)/(b-a)))**3,bo=x=>{x=clamp(x);return 1+2.70158*(x-1)**3+1.70158*(x-1)**2};
 
+/* ---------- per-archetype motion ---------- */
+const FX_REDUCED=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fxRnd=(i,s=1)=>{const x=Math.sin(i*127.1+s*311.7)*43758.5453;return x-Math.floor(x)};
+function fxEntrance(fx,p){
+ const e=seg(p,.05,.45),b=Math.max(.001,bo((p-.05)/.4));
+ switch(fx){
+  case 'speed':return{dx:-26*(1-e),dy:0,rot:-.22*(1-e),sc:.65+.35*e};
+  case 'portal':return{dx:0,dy:6*(1-e),rot:-.55*(1-e),sc:.35+.65*e};
+  case 'glitch':return{dx:(1-e)*Math.sin(p*46)*4,dy:0,rot:0,sc:.7+.3*e};
+  case 'hearts':return{dx:0,dy:7*(1-e),rot:.14*(1-e),sc:b};
+  case 'stars':return{dx:0,dy:16*(1-e),rot:-.35*(1-e),sc:.55+.45*e};
+  case 'target':return{dx:0,dy:0,rot:1.6*(1-e),sc:1.75-.75*e};
+  case 'vhs':return{dx:(1-e)*Math.sin(p*33)*3.5,dy:0,rot:0,sc:.82+.18*e};
+  case 'confetti':return{dx:0,dy:-10*(1-e),rot:.3*(1-e),sc:.4+.6*b};
+  default:return{dx:0,dy:4*(1-e),rot:-.12*(1-e),sc:b};
+ }
+}
+/* subtle signature backdrop on every slide; 'bold' adds the archetype-reveal moment */
+function fxLayer(c,w,h,p,P,mode){
+ if(FX_REDUCED)return;
+ const u=w/100,[a,b]=P.aura,fx=P.fx||'sparkle',bold=mode==='bold',e=bold?seg(p,.02,.55):1;
+ const al=v=>bold?v*e:v;
+ const dot=(x,y,r,col,alpha)=>{c.beginPath();c.arc(x*u,y*u,Math.max(.1,r)*u,0,7);c.fillStyle=rg(col,alpha);c.fill()};
+ const ring=(x,y,r,col,alpha,lw=.35,dash)=>{c.beginPath();if(dash)c.setLineDash(dash.map(v=>v*u));c.arc(x*u,y*u,Math.max(.1,r)*u,0,7);c.strokeStyle=rg(col,alpha);c.lineWidth=lw*u;c.stroke();c.setLineDash([])};
+ const line=(x1,y1,x2,y2,col,alpha,lw=.3)=>{c.beginPath();c.moveTo(x1*u,y1*u);c.lineTo(x2*u,y2*u);c.strokeStyle=rg(col,alpha);c.lineWidth=lw*u;c.stroke()};
+ const heart=(x,y,s,col,alpha,rot=0)=>{c.save();c.translate(x*u,y*u);c.rotate(rot);c.scale(s*u,s*u);c.beginPath();c.moveTo(0,.35);c.bezierCurveTo(-.62,-.12,-.62,-.78,-.12,-.62);c.bezierCurveTo(-.04,-.59,0,-.5,0,-.5);c.bezierCurveTo(0,-.5,.04,-.59,.12,-.62);c.bezierCurveTo(.62,-.78,.62,-.12,0,.35);c.fillStyle=rg(col,alpha);c.fill();c.restore()};
+ const star=(x,y,s,col,alpha,rot=0)=>{c.save();c.translate(x*u,y*u);c.rotate(rot);c.beginPath();for(let i=0;i<8;i++){const r=i%2?s*.34:s,ang=i*Math.PI/4;c.lineTo(Math.cos(ang)*r*u,Math.sin(ang)*r*u)}c.closePath();c.fillStyle=rg(col,alpha);c.fill();c.restore()};
+ const petal=(x,y,s,col,alpha,rot=0)=>{c.save();c.translate(x*u,y*u);c.rotate(rot);c.beginPath();c.ellipse(0,0,s*u,s*.42*u,0,0,7);c.fillStyle=rg(col,alpha);c.fill();c.restore()};
+ const bubble=(x,y,r,col,alpha)=>{ring(x,y,r,col,alpha,.35);dot(x-r*.3,y-r*.3,Math.max(.25,r*.22),col,alpha*.8)};
+ const embers=(n=22)=>{for(let i=0;i<n;i++){const y=108-((fxRnd(i,5)+p*.6)%1)*104,x=8+fxRnd(i,6)*84+Math.sin(p*3+i)*2,sz=.35+fxRnd(i,7)*.9;dot(x,y,sz,i%3?a:b,al(.12+.22*(1-fxRnd(i,8))))}};
+ c.save();
+ if(fx==='portal'){
+  const cy=bold?88:58;
+  for(let i=0;i<3;i++)ring(50,cy,16+i*15+(bold?e*8:0)+Math.sin(p*6+i)*1.5,a,al(bold?.28-i*.05:.1),.5,[2.2,2.6]);
+  for(let i=0;i<12;i++){const ang=i/12*Math.PI*2+p*.5,r=34+Math.sin(p*4+i)*3;dot(50+Math.cos(ang)*r,cy+Math.sin(ang)*r,.7,i%2?a:b,al(bold?.35:.14))}
+ }
+ if(fx==='network'){
+  const ns=Array.from({length:10},(_,i)=>({x:10+fxRnd(i,1)*80,y:16+fxRnd(i,2)*64}));
+  for(let i=0;i<ns.length;i++)for(let j=i+1;j<ns.length;j++){const dx=ns[i].x-ns[j].x,dy=ns[i].y-ns[j].y;if(dx*dx+dy*dy<900)line(ns[i].x,ns[i].y,ns[j].x,ns[j].y,i%2?a:b,al(.05))}
+  ns.forEach((n,i)=>{dot(n.x,n.y,1.1,i%2?a:b,al(.25));if(i%3===0)ring(n.x,n.y,3+Math.sin(p*4+i),a,al(.12),.25)});
+ }
+ if(fx==='petals')for(let i=0;i<16;i++){const y=((fxRnd(i,3)+p*.55)%1)*110-5,x=8+fxRnd(i,4)*84+Math.sin(p*5+i*1.7)*5;petal(x,y,1.2+fxRnd(i,5)*1.6,i%2?a:b,al(.3),p*2+i)}
+ if(fx==='glitch'){
+  for(let i=0;i<5;i++){const y=8+fxRnd(i,9)*160,hgt=.4+fxRnd(i,10)*.9,off=(1-e)*Math.sin(p*30+i)*3;c.fillStyle=rg(i%2?a:b,al(bold?.05:.035));c.fillRect(off*u,y*u,w,hgt*u)}
+  for(let y=0;y<180;y+=5){c.fillStyle=`rgba(255,255,255,${bold?.03*e:.012})`;c.fillRect(0,y*u,w,.18*u)}
+ }
+ if(fx==='speed'){
+  const cy=bold?88:62;
+  for(let i=0;i<26;i++){const ang=i/26*Math.PI*2+fxRnd(i,11)*.08,r0=bold?14+e*10:26,r1=r0+18+fxRnd(i,12)*(bold?34:22);line(50+Math.cos(ang)*r0,cy+Math.sin(ang)*r0,50+Math.cos(ang)*r1,cy+Math.sin(ang)*r1,i%2?a:b,al(bold?.32:.12),.35)}
+ }
+ if(fx==='hearts')for(let i=0;i<12;i++){const y=105-((fxRnd(i,13)+p*.5)%1)*104,x=10+fxRnd(i,14)*80+Math.sin(p*4+i*1.8)*4;heart(x,y,1.1+fxRnd(i,15)*1.1,i%2?a:b,al(.28),Math.sin(p*3+i)*.25)}
+ if(fx==='fog'){
+  for(let i=0;i<3;i++){const x=20+i*30+Math.sin(p*2+i)*10,y=30+i*22+Math.cos(p*1.7+i)*8,r=42,g=c.createRadialGradient(x*u,y*u,0,x*u,y*u,r*u);g.addColorStop(0,rg(i%2?a:b,al(.13)));g.addColorStop(1,rg(i%2?a:b,0));c.fillStyle=g;c.fillRect(0,0,w,h)}
+  if(bold){dot(46,80,1.1,'#fff',al(.4));dot(54,80,1.1,'#fff',al(.4))}
+ }
+ if(fx==='embers')embers();
+ if(fx==='bubbles')for(let i=0;i<14;i++){const y=105-((fxRnd(i,16)+p*.5)%1)*100,x=8+fxRnd(i,17)*84+Math.sin(p*3+i)*3;bubble(x,y,.8+fxRnd(i,18)*2,i%2?a:b,al(.2))}
+ if(fx==='equalizer')for(let i=0;i<18;i++){const x=6+i*5,h=(6+fxRnd(i,19)*26)*(.35+.65*Math.abs(Math.sin(p*Math.PI*2+i*.35)));c.fillStyle=rg(i%2?a:b,al(.12));c.fillRect(x*u,(154-h)*u,2.8*u,h*u)}
+ if(fx==='chains')for(let i=0;i<7;i++){const x=10+i*12,y=30+Math.sin(i*1.4+p*3)*6;c.save();c.translate(x*u,y*u);c.rotate((i%2?.6:-.6)+p*.2);c.beginPath();c.ellipse(0,0,3.6*u,1.9*u,0,0,7);c.strokeStyle=rg(i%2?a:b,al(.2));c.lineWidth=.5*u;c.stroke();c.restore()}
+ if(fx==='vhs'){
+  for(let i=0;i<4;i++){const y=10+fxRnd(i,20)*160;c.fillStyle=`rgba(255,255,255,${al(.04)})`;c.fillRect(0,y*u,w,(1+fxRnd(i,21)*2)*u)}
+  for(let i=0;i<80;i++)dot(fxRnd(i,22)*100,fxRnd(i,23)*180,.25,'#fff',al(.06));
+  for(let y=0;y<180;y+=2.5){c.fillStyle='rgba(0,0,0,.06)';c.fillRect(0,y*u,w,.6*u)}
+ }
+ if(fx==='confetti')for(let i=0;i<24;i++){const y=((fxRnd(i,24)+p*.6)%1)*110-5,x=6+fxRnd(i,25)*88+Math.sin(p*4+i)*3;c.save();c.translate(x*u,y*u);c.rotate(p*4+i);c.fillStyle=rg(i%3?a:i%3===1?b:'#ffffff',al(.3));c.fillRect(-.8*u,-.4*u,1.6*u,.8*u);c.restore()}
+ if(fx==='sparkle'){
+  ring(50,bold?88:58,bold?18:27,a,al(.16),.4,[2,3]);
+  for(let i=0;i<18;i++)star(fxRnd(i,26)*100,fxRnd(i,27)*176,.8+fxRnd(i,28)*1.8,i%2?a:b,al(.18+.2*Math.abs(Math.sin(p*8+i))),p*2+i);
+ }
+ if(fx==='stars'){
+  for(let i=0;i<46;i++)dot(fxRnd(i,29)*100,fxRnd(i,30)*176,.3+fxRnd(i,31)*.6,'#fff',al(.15+.35*fxRnd(i,32)));
+  for(let i=0;i<2;i++){const x=-10+((p*130+i*60)%130),y=20+i*34;line(x,y,x+8,y-3,i%2?a:b,al(.35),.4)}
+  if(bold)star(50,88,5.5+Math.sin(p*8)*.5,a,al(.45),p);
+ }
+ if(fx==='target'){
+  const cy=bold?88:58;
+  for(let i=0;i<3;i++)ring(50,cy,18+i*12,a,al(.2),.5,[2,3]);
+  line(20,cy,38,cy,a,al(.3));line(62,cy,80,cy,a,al(.3));line(50,cy-30,50,cy-12,a,al(.3));line(50,cy+12,50,cy+30,a,al(.3));dot(50,cy,1.1,b,al(.4));
+ }
+ if(fx==='darkfog'){
+  for(let i=0;i<3;i++){const x=18+i*32+Math.sin(p*1.8+i)*10,y=34+i*22+Math.cos(p*1.5+i)*8,r=44,g=c.createRadialGradient(x*u,y*u,0,x*u,y*u,r*u);g.addColorStop(0,rg(i%2?a:b,al(.14)));g.addColorStop(1,rg(i%2?a:b,0));c.fillStyle=g;c.fillRect(0,0,w,h)}
+  embers(14);
+ }
+ if(fx==='chameleon'){
+  for(let i=0;i<3;i++){const x=32+Math.sin(p*2+i*2.1)*20,y=42+i*30+Math.cos(p*1.5+i)*14,r=34,g=c.createRadialGradient(x*u,y*u,0,x*u,y*u,r*u);g.addColorStop(0,rg(i%2?a:b,al(.16)));g.addColorStop(1,rg(i%2?a:b,0));c.fillStyle=g;c.fillRect(0,0,w,h)}
+ }
+
+ c.restore();
+}
+
 /* drawSlide(ctx,w,h,slideIdx,progress 0→1,loadedImages) — all sizes are in % of width */
 function drawSlide(c,w,h,idx,p,im){
  const s=S,P=s.persona,[a,b]=P.aura,r=s.rater,u=w/100;
@@ -281,6 +393,7 @@ function drawSlide(c,w,h,idx,p,im){
   if(m){const k=Math.max(W/m.width,H/m.height);c.drawImage(m,X+(W-m.width*k)/2,Y+(H-m.height*k)/2,m.width*k,m.height*k)}
   else{const hh=hue(o.id),f=c.createLinearGradient(X,Y,X+W,Y+H);f.addColorStop(0,`hsl(${hh} 70% 38%)`);f.addColorStop(1,`hsl(${(hh+60)%360} 70% 16%)`);c.fillStyle=f;c.fillRect(X,Y,W,H);T(o.title.slice(0,2),x+cw/2,y+ch/2+2,Math.min(cw*.28,8),'rgba(255,255,255,.75)',700,'center')}
   c.restore()};
+ fxLayer(c,w,h,p,P,'bg');
  LS(1.3);T('ANIDNA',6,11,3.8,gr,700);LS(0);
  if(idx<5)T(`${idx+1}/6`,94,11,4,'#8c8ca0',500,'right','Inter');
 
@@ -320,8 +433,10 @@ function drawSlide(c,w,h,idx,p,im){
  }
  if(idx===4){
   c.save();c.globalAlpha=seg(p,0,.3);const g=c.createRadialGradient(50*u,80*u,0,50*u,80*u,(48+3*Math.sin(Math.min(p,.65)*9))*u);g.addColorStop(0,rg(a,.55));g.addColorStop(.6,rg(b,.22));g.addColorStop(1,rg(b,0));c.fillStyle=g;c.fillRect(0,0,w,h);c.restore();
+  fxLayer(c,w,h,p,P,'bold');
   A(seg(p,0,.2),()=>lab('YOUR ARCHETYPE',40));
-  c.save();c.translate(50*u,90*u);const sc=Math.max(.001,bo((p-.05)/.4));c.scale(sc,sc);F(400,34,'Inter');c.textAlign='center';c.fillStyle='#fff';c.fillText(P.e,0,0);c.restore();
+  const ent=fxEntrance(P.fx,p);
+  c.save();c.translate((50+ent.dx)*u,(90+ent.dy)*u);c.rotate(ent.rot);const sc=Math.max(.001,ent.sc);c.scale(sc,sc);F(400,34,'Inter');c.textAlign='center';c.fillStyle='#fff';c.fillText(P.e,0,0);c.restore();
   A(seg(p,.3,.55),()=>{F(700,11);const nl=wrap(c,P.name,84*u);nl.forEach((l,i)=>T(l,50,112+i*12,11,gr,700,'center'));
    const y=112+(nl.length-1)*12+10;F(400,5.4,'Inter');const dl=wrap(c,P.d,76*u);dl.forEach((l,i)=>T(l,50,y+i*7,5.4,'#c4c4d4',400,'center','Inter'));
    pillC(`Secondary: ${s.sub.e} ${s.sub.name}`,y+(dl.length-1)*7+5,5)});
