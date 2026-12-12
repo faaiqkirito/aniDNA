@@ -218,4 +218,42 @@ Animation verification:
 - 7s export after changes: 690,426 bytes in 7.16s; wake lock requested and released once.
 - 30s reel after changes: 2,880,483 bytes in 30.25s; metadata duration 30.05s.
 
+## Archetype animation fix (follow-up)
+
+Root cause: 4 of the signature FX never read the slide progress after their intro, so their backdrops looked frozen.
+
+- `target` (Picky Critic): rings/crosshair were fully static; the reticle was also centred at `y=88` while the emoji sits around `y=65`.
+- `speed` (Shonen Vanguard): rays only used the intro `e`, then stopped.
+- `glitch` (Cyberpunk Visionary): slice offsets were multiplied by `(1-e)`, so they became 0 after the intro.
+- `vhs` (Nostalgic Veteran): scanlines and noise were at fixed positions.
+
+Changes:
+- `target`: reticle centred on the emoji; pulsing rings, rotating dash offsets, radar sweep, breathing crosshair ticks and centre dot.
+- `speed`: streaks travel outward and fade with progress, with slow angular drift.
+- `glitch`: persistent slice jitter, moving scan band, drifting scanlines.
+- `vhs`: moving tracking band, flickering noise, drifting scanlines.
+- `ring()` now accepts a dash offset for rotating reticles.
+- Live archetype slide uses matching entrances `targetIn`, `speedIn`, `glitchIn`, `vhsIn`; other archetypes keep `pop`.
+- Text layout unchanged; decorative FX remain 30fps-capped and inside the existing visual bounds.
+
+Archetype verification:
+- Frame-diff at `p=0.6` vs `0.8`, both `bg` and `bold`:
+  - target 35,506 / 35,462 changed pixels (was 0)
+  - speed 24,434 / 37,491 (was 0)
+  - glitch 211,570 / 250,011 (was 0)
+  - vhs 864,777 / 864,777 (was 0)
+- Live Picky Critic: FX canvas hash changed between samples; emoji computed animation was `targetIn`; screenshots inspected.
+- Live animation names: Picky Critic `targetIn`, Shonen Vanguard `speedIn`, Cyberpunk Visionary `glitchIn`, Nostalgic Veteran `vhsIn`, Mahou Mystic `pop`.
+- Exported 1080x1920 Picky Critic slide inspected: reticle frames the emoji and text stays in the safe zone.
+- 1080x1920 and 720x1280 text audits unchanged: zero violations, max bottom 150.97.
+- Geometry unchanged across 7 phone sizes: no clipping or horizontal overflow.
+- No console errors; 5 open/close cycles leave `fxRAF=0` and `c5RAF=0`.
+- 7s export: 656,073 bytes in 7.08s. 30s reel: 3,309,816 bytes in 30.08s, metadata duration 29.99s.
+- Share mock unchanged: PNG/MP4 both attach with the receipt caption; `canShare=false` still blocks with the explanation.
+
+Optional future polish:
+- `network` already pulses its rings but its node lines are static; could add slow node drift.
+- Review VHS intensity on a physical phone; lower the band alpha if it feels busy.
+- The result-screen preview canvas is intentionally static at `p=1`; it does not preview the entrance motion.
+
 Still requires a physical phone: OS share sheet, WhatsApp/Instagram MP4/WebM acceptance, long 1080p reel heat/stutter, and iOS Safari save behavior.
