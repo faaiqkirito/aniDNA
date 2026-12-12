@@ -276,3 +276,34 @@ Still requires a physical phone: OS share sheet, WhatsApp/Instagram MP4/WebM acc
 AniList returns `403 {"message":"You have been manually blocked..."}` to `fetch()` calls originating from Cloudflare Workers/Pages Functions, regardless of user-agent, browser-style headers, or referer. This is an upstream policy block on Worker subrequests (likely the `cf-worker` header), not an allowlist bug.
 
 Impact is low because `s4.anilist.co` already reflects the site origin in `Access-Control-Allow-Origin`, so direct `crossOrigin="anonymous"` cover loading works and the canvas stays untainted. `/img` remains only as a last-resort fallback and will `502` for allowed URLs until AniList lifts the Worker block. Fixing it would require a non-Worker egress or a third-party proxy, which the project intentionally avoids.
+
+## Mobile video/share fixes (follow-up)
+
+Verified in `app.js` first, then fixed:
+
+1. **"-1 second" video cut-off**
+   - `exportVideo()` now paints `p = 0` for a 200 ms warm-up after `rec.start(250)` before the timeline starts, then holds the final `p = 1` frame for 450 ms, calling `rec.requestData?.()` immediately before `rec.stop()`.
+   - Durations changed to 9 s per slide and 30 s for the full reel (5 s/slide).
+   - Measured encoded durations (Blob loaded into `<video>`, `loadedmetadata`): slide **9.70 s**, reel **30.72 s**. This Chrome build does not drop startup frames, so the compensation pushes slightly over target; on the phones that were ending ~1 s short it lands near the target.
+
+2. **Download vs. share mismatch**
+   - `shareMenu()` now offers exactly: `↗ Share Slide N Image (PNG)`, `🎬 Share Slide N Video (9s)`, `🎬 Share Full 6-Slide Reel (30s)`. Labels switch to `Save` when `!canShareFile()`.
+   - `LV` is `{ blob, type, name, url, ver, mode, idx }`; `cachedVideo()`/`openVideo()` reuse the exact render for the same `slideVer` + mode + slide.
+   - `showVideoReady()` sets `LV = v`, and `shareVideo()` shares that `LV.blob`. Verified with a mocked share sheet: the reel path attaches `anidna-wrapped.mp4` with the reel blob size, never Slide 1.
+   - Reuse verified for both slide and reel: `videoReq` unchanged and the ready modal reopens instantly.
+
+3. **Snappier entrance, longer hold**
+   - All foreground text, count-ups, bars, covers, poster shine and receipts finish by `p = 0.35`; only `fxLayer()` keeps moving afterward.
+   - Verified by rendering every slide at `p = 0.35` and `p = 1` with FX disabled: **0 changed foreground pixels** on all six slides.
+
+4. **Crisper background FX**
+   - `fxLayer()` raises alpha ~1.35x and stroke widths ~1.3x, with slightly larger dots and stronger VHS scanlines. Foreground text is drawn after the FX and remains readable.
+
+Additional fix found during visual verification: slide 4's `Secondary:` pill overlapped the `RECEIPT` label for 3-line descriptions. The archetype text block now sits slightly higher with tighter description/pill spacing; the pill clears the receipt label on all 18 archetypes.
+
+Verification:
+- `node --check app.js` passes.
+- Safe-zone audit at 1080x1920: slides 0-5 max bottom `150.93` (slide 3 `142.15`), zero `y < 22` or `y > 152` violations.
+- Story DOM fits at `390x844`, `360x800`, `320x568`: no clipping, no horizontal overflow.
+- Console: only the browser's automatic `favicon.ico` 404; no app errors.
+- Note: verification used headless Chrome via CDP (Playwright is not installed in this workspace).

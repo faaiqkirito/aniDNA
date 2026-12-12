@@ -348,7 +348,7 @@ if(RMQ&&RMQ.addEventListener)RMQ.addEventListener('change',e=>{
 });
 const fxRnd=(i,s=1)=>{const x=Math.sin(i*127.1+s*311.7)*43758.5453;return x-Math.floor(x)};
 function fxEntrance(fx,p){
- const e=seg(p,.05,.45),b=Math.max(.001,bo((p-.05)/.4));
+ const e=seg(p,.03,.32),b=Math.max(.001,bo((p-.03)/.3));
  switch(fx){
   case 'speed':return{dx:-26*(1-e),dy:0,rot:-.22*(1-e),sc:.65+.35*e};
   case 'portal':return{dx:0,dy:6*(1-e),rot:-.55*(1-e),sc:.35+.65*e};
@@ -365,10 +365,12 @@ function fxEntrance(fx,p){
 function fxLayer(c,w,h,p,P,mode){
  if(FX_REDUCED)return;
  const u=w/100,[a,b]=P.aura,fx=P.fx||'sparkle',bold=mode==='bold',e=bold?seg(p,.02,.55):1;
- const al=v=>bold?v*e:v;
- const dot=(x,y,r,col,alpha)=>{c.beginPath();c.arc(x*u,y*u,Math.max(.1,r)*u,0,7);c.fillStyle=rg(col,alpha);c.fill()};
- const ring=(x,y,r,col,alpha,lw=.35,dash,off=0)=>{c.beginPath();if(dash){c.setLineDash(dash.map(v=>v*u));c.lineDashOffset=off*u}c.arc(x*u,y*u,Math.max(.1,r)*u,0,7);c.strokeStyle=rg(col,alpha);c.lineWidth=lw*u;c.stroke();c.setLineDash([]);c.lineDashOffset=0};
- const line=(x1,y1,x2,y2,col,alpha,lw=.3)=>{c.beginPath();c.moveTo(x1*u,y1*u);c.lineTo(x2*u,y2*u);c.strokeStyle=rg(col,alpha);c.lineWidth=lw*u;c.stroke()};
+ /* Slightly stronger FX so motion survives 2.8 Mbps MP4 compression; foreground text is drawn later and stays on top. */
+ const FA=1.35,FW=1.3;
+ const al=v=>(bold?v*e:v)*FA;
+ const dot=(x,y,r,col,alpha)=>{c.beginPath();c.arc(x*u,y*u,Math.max(.1,r*1.12)*u,0,7);c.fillStyle=rg(col,alpha);c.fill()};
+ const ring=(x,y,r,col,alpha,lw=.42,dash,off=0)=>{c.beginPath();if(dash){c.setLineDash(dash.map(v=>v*u));c.lineDashOffset=off*u}c.arc(x*u,y*u,Math.max(.1,r)*u,0,7);c.strokeStyle=rg(col,alpha);c.lineWidth=lw*FW*u;c.stroke();c.setLineDash([]);c.lineDashOffset=0};
+ const line=(x1,y1,x2,y2,col,alpha,lw=.34)=>{c.beginPath();c.moveTo(x1*u,y1*u);c.lineTo(x2*u,y2*u);c.strokeStyle=rg(col,alpha);c.lineWidth=lw*FW*u;c.stroke()};
  const heart=(x,y,s,col,alpha,rot=0)=>{c.save();c.translate(x*u,y*u);c.rotate(rot);c.scale(s*u,s*u);c.beginPath();c.moveTo(0,.35);c.bezierCurveTo(-.62,-.12,-.62,-.78,-.12,-.62);c.bezierCurveTo(-.04,-.59,0,-.5,0,-.5);c.bezierCurveTo(0,-.5,.04,-.59,.12,-.62);c.bezierCurveTo(.62,-.78,.62,-.12,0,.35);c.fillStyle=rg(col,alpha);c.fill();c.restore()};
  const star=(x,y,s,col,alpha,rot=0)=>{c.save();c.translate(x*u,y*u);c.rotate(rot);c.beginPath();for(let i=0;i<8;i++){const r=i%2?s*.34:s,ang=i*Math.PI/4;c.lineTo(Math.cos(ang)*r*u,Math.sin(ang)*r*u)}c.closePath();c.fillStyle=rg(col,alpha);c.fill();c.restore()};
  const petal=(x,y,s,col,alpha,rot=0)=>{c.save();c.translate(x*u,y*u);c.rotate(rot);c.beginPath();c.ellipse(0,0,s*u,s*.42*u,0,0,7);c.fillStyle=rg(col,alpha);c.fill();c.restore()};
@@ -414,14 +416,14 @@ function fxLayer(c,w,h,p,P,mode){
  if(fx==='embers')embers();
  if(fx==='bubbles')for(let i=0;i<14;i++){const y=105-((fxRnd(i,16)+p*.5)%1)*100,x=8+fxRnd(i,17)*84+Math.sin(p*3+i)*3;bubble(x,y,.8+fxRnd(i,18)*2,i%2?a:b,al(.2))}
  if(fx==='equalizer')for(let i=0;i<18;i++){const x=6+i*5,h=(6+fxRnd(i,19)*26)*(.35+.65*Math.abs(Math.sin(p*Math.PI*2+i*.35)));c.fillStyle=rg(i%2?a:b,al(.12));c.fillRect(x*u,(150-h)*u,2.8*u,h*u)}
- if(fx==='chains')for(let i=0;i<7;i++){const x=10+i*12,y=30+Math.sin(i*1.4+p*3)*6;c.save();c.translate(x*u,y*u);c.rotate((i%2?.6:-.6)+p*.2);c.beginPath();c.ellipse(0,0,3.6*u,1.9*u,0,0,7);c.strokeStyle=rg(i%2?a:b,al(.2));c.lineWidth=.5*u;c.stroke();c.restore()}
+ if(fx==='chains')for(let i=0;i<7;i++){const x=10+i*12,y=30+Math.sin(i*1.4+p*3)*6;c.save();c.translate(x*u,y*u);c.rotate((i%2?.6:-.6)+p*.2);c.beginPath();c.ellipse(0,0,3.6*u,1.9*u,0,0,7);c.strokeStyle=rg(i%2?a:b,al(.2));c.lineWidth=.65*u;c.stroke();c.restore()}
  if(fx==='vhs'){
   const f=Math.floor(p*12),band=((p*150+8)%150);
   for(let i=0;i<4;i++){const y=10+fxRnd(i+f*5,20)*132;c.fillStyle=`rgba(255,255,255,${al(.04)})`;c.fillRect(0,y*u,w,(1+fxRnd(i+f,21)*2)*u)}
   c.fillStyle=`rgba(255,255,255,${al(.055)})`;c.fillRect(0,band*u,w,2.2*u);
   c.fillStyle=`rgba(0,0,0,${al(.16)})`;c.fillRect(0,(band+2.2)%150*u,w,1.2*u);
   for(let i=0;i<80;i++)dot(fxRnd(i+f*7,22)*100,fxRnd(i+f*3,23)*146,.25,'#fff',al(.06));
-  for(let y=((p*40)%2.5);y<150;y+=2.5){c.fillStyle='rgba(0,0,0,.06)';c.fillRect(0,y*u,w,.6*u)}
+  for(let y=((p*40)%2.5);y<150;y+=2.5){c.fillStyle='rgba(0,0,0,.08)';c.fillRect(0,y*u,w,.6*u)}
  }
  if(fx==='confetti')for(let i=0;i<24;i++){const y=((fxRnd(i,24)+p*.6)%1)*110-5,x=6+fxRnd(i,25)*88+Math.sin(p*4+i)*3;c.save();c.translate(x*u,y*u);c.rotate(p*4+i);c.fillStyle=rg(i%3?a:i%3===1?b:'#ffffff',al(.3));c.fillRect(-.8*u,-.4*u,1.6*u,.8*u);c.restore()}
  if(fx==='sparkle'){
@@ -491,55 +493,55 @@ function drawSlide(c,w,h,idx,p,im){
 
  if(idx===0){
   const av=s.imp&&s.imp.u&&s.imp.u.avatar&&s.imp.u.avatar.large,dy=av?14:0,up=av?12:0;
-  A(seg(p,0,.2),()=>{lab('YOUR ANIME DNA',av?31:36);if(s.imp)fit('@'+s.imp.u.name,50,av?38.5:44.5,4.8,84,'#f1f1f7','center',600);else T('estimated from your picks',50,43,4.2,'#6f6f85',400,'center','Inter')});
-  if(av)A(seg(p,.02,.25),()=>{
+  A(seg(p,0,.12),()=>{lab('YOUR ANIME DNA',av?31:36);if(s.imp)fit('@'+s.imp.u.name,50,av?38.5:44.5,4.8,84,'#f1f1f7','center',600);else T('estimated from your picks',50,43,4.2,'#6f6f85',400,'center','Inter')});
+  if(av)A(seg(p,.02,.15),()=>{
    const cx=50*u,cy=51*u,R=8*u,m=im&&im.a;glow(50,51,24,a,.55);
    c.save();c.beginPath();c.arc(cx,cy,R,0,7);c.clip();
    if(m){const k=Math.max(2*R/m.width,2*R/m.height);c.drawImage(m,cx-m.width*k/2,cy-m.height*k/2,m.width*k,m.height*k)}
    else{const f=c.createLinearGradient(cx-R,cy-R,cx+R,cy+R);f.addColorStop(0,a);f.addColorStop(1,b);c.fillStyle=f;c.fillRect(cx-R,cy-R,2*R,2*R);T((s.imp.u.name||'?').slice(0,1).toUpperCase(),50,54.2,9,'#09090f',700,'center')}
    c.restore();const rg2=c.createLinearGradient(cx-R,cy-R,cx+R,cy+R);rg2.addColorStop(0,a);rg2.addColorStop(1,b);
    c.beginPath();c.arc(cx,cy,R,0,7);c.strokeStyle=rg2;c.lineWidth=u*.7;c.stroke()});
-  A(seg(p,.05,.3),()=>{fit(Math.round(s.shows*seg(p,.05,.7)).toLocaleString(),50,74+dy,30,84,gr,'center',700,s.shows.toLocaleString());T('shows watched',50,84+dy,6.2,'#f1f1f7',500,'center')});
-  A(seg(p,.2,.45),()=>{const e=seg(p,.2,.8);[[27,s.eps,'EPISODES'],[73,Math.round(s.mins/60),'HOURS']].forEach(([x,v,l])=>{fit(Math.round(v*e).toLocaleString(),x,110+dy-up,12,40,'#fff','center',700,v.toLocaleString());T(l,x,117.5+dy-up,4.8,'#8c8ca0',500,'center','Inter')})});
-  A(seg(p,.35,.6),()=>{pillC(`${days(s.mins)} days of your life`,128+dy-up,5.2)});
-  A(seg(p,.5,.7),()=>receipt(150));
+  A(seg(p,.04,.22),()=>{fit(Math.round(s.shows*seg(p,.04,.3)).toLocaleString(),50,74+dy,30,84,gr,'center',700,s.shows.toLocaleString());T('shows watched',50,84+dy,6.2,'#f1f1f7',500,'center')});
+  A(seg(p,.1,.26),()=>{const e=seg(p,.1,.32);[[27,s.eps,'EPISODES'],[73,Math.round(s.mins/60),'HOURS']].forEach(([x,v,l])=>{fit(Math.round(v*e).toLocaleString(),x,110+dy-up,12,40,'#fff','center',700,v.toLocaleString());T(l,x,117.5+dy-up,4.8,'#8c8ca0',500,'center','Inter')})});
+  A(seg(p,.18,.3),()=>{pillC(`${days(s.mins)} days of your life`,128+dy-up,5.2)});
+  A(seg(p,.26,.35),()=>receipt(150));
  }
  if(idx===1){
-  A(seg(p,0,.2),()=>lab('TOP GENRES',40));
-  s.top.forEach((t,i)=>{const y=58+i*24,gk=seg(p,.2+i*.12,.8);
-   A(seg(p,.1+i*.12,.35+i*.12),()=>{T(t.g,8,y,8.2,'#f1f1f7',700);T(t.pct+'%',92,y,8.2,a,700,'right');
+  A(seg(p,0,.12),()=>lab('TOP GENRES',40));
+  s.top.forEach((t,i)=>{const y=58+i*24,st=.04+i*.04,gk=seg(p,st+.02,.34);
+   A(seg(p,st,st+.1),()=>{T(t.g,8,y,8.2,'#f1f1f7',700);T(t.pct+'%',92,y,8.2,a,700,'right');
     rr(8,y+5.5,84,4.6,2.3);c.fillStyle='rgba(255,255,255,.1)';c.fill();rr(8,y+5.5,Math.max(4.6,84*t.pct/100*gk),4.6,2.3);c.fillStyle=gr;c.fill()})});
-  A(seg(p,.65,.85),()=>receipt(150));
+  A(seg(p,.26,.35),()=>receipt(150));
  }
  if(idx===2){
-  A(seg(p,0,.2),()=>lab('STUDIO & ERA',34));
-  [['#1 STUDIO',s.studio,s.sN?shw(s.sN):'',44,10,s.th.s,im&&im.s],['PEAK ERA',s.era?s.era.dec:'—',s.era?'most-watched year: '+s.era.year:'',94,15,s.th.e,im&&im.e]].forEach(([l,v,sub,y,sz,th,ti],i)=>A(seg(p,.1+i*.2,.4+i*.2),()=>{glass(8,y,84,46);LS(.8);T(l,14,y+8.5,4.4,'#a8a8bc',700,'left','Inter');LS(0);fit(v,14,y+22.5,sz,72,gr,'left');T(sub,14,y+30,4.8,'#b8b8cc',500,'left','Inter');th.forEach((o,k)=>cover(o,ti&&ti[k],14+k*9.5,y+33,7.3,11))}));
-  A(seg(p,.65,.85),()=>receipt(150));
+  A(seg(p,0,.12),()=>lab('STUDIO & ERA',34));
+  [['#1 STUDIO',s.studio,s.sN?shw(s.sN):'',44,10,s.th.s,im&&im.s],['PEAK ERA',s.era?s.era.dec:'—',s.era?'most-watched year: '+s.era.year:'',94,15,s.th.e,im&&im.e]].forEach(([l,v,sub,y,sz,th,ti],i)=>A(seg(p,.05+i*.08,.2+i*.08),()=>{glass(8,y,84,46);LS(.8);T(l,14,y+8.5,4.4,'#a8a8bc',700,'left','Inter');LS(0);fit(v,14,y+22.5,sz,72,gr,'left');T(sub,14,y+30,4.8,'#b8b8cc',500,'left','Inter');th.forEach((o,k)=>cover(o,ti&&ti[k],14+k*9.5,y+33,7.3,11))}));
+  A(seg(p,.26,.35),()=>receipt(150));
  }
  if(idx===3){
   const o=s.picks[0],x=37,y=92,pw=26,ph=34;
-  A(seg(p,0,.15),()=>lab('RATING PERSONALITY',32));
-  A(seg(p,.05,.3),()=>{T(r.e,50,45,10,'#fff',400,'center','Inter');fit(r.n,50,56,9.2,84,gr,'center');F(400,5.2,'Inter');const dl=wrap(c,r.d,84*u);dl.forEach((l,i)=>T(l,50,63+i*6,5.2,'#c0c0d2',400,'center','Inter'));T(`${s.imp?'mean score':s.opt?'your rating style':'your picks’ avg rating'}: ${s.mean}/100`,50,63+dl.length*6+1.8,4.8,'#9a9ab0',400,'center','Inter')});
-  A(seg(p,.3,.5),()=>lab('#1 OBSESSION',86));
-  A(seg(p,.4,.7),()=>{glow(50,y+ph/2,40,a,.55);cover(o,im&&im[0],x,y,pw,ph);
-   c.save();rr(x,y,pw,ph,1.5);c.clip();const sx=(x-20+(pw+40)*seg(p,.55,.95))*u,g=c.createLinearGradient(sx,0,sx+16*u,0);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,'rgba(255,255,255,.4)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,w,h);c.restore();
+  A(seg(p,0,.1),()=>lab('RATING PERSONALITY',32));
+  A(seg(p,.03,.18),()=>{T(r.e,50,45,10,'#fff',400,'center','Inter');fit(r.n,50,56,9.2,84,gr,'center');F(400,5.2,'Inter');const dl=wrap(c,r.d,84*u);dl.forEach((l,i)=>T(l,50,63+i*6,5.2,'#c0c0d2',400,'center','Inter'));T(`${s.imp?'mean score':s.opt?'your rating style':'your picks’ avg rating'}: ${s.mean}/100`,50,63+dl.length*6+1.8,4.8,'#9a9ab0',400,'center','Inter')});
+  A(seg(p,.12,.2),()=>lab('#1 OBSESSION',86));
+  A(seg(p,.2,.32),()=>{glow(50,y+ph/2,40,a,.55);cover(o,im&&im[0],x,y,pw,ph);
+   c.save();rr(x,y,pw,ph,1.5);c.clip();const sx=(x-20+(pw+40)*seg(p,.24,.35))*u,g=c.createLinearGradient(sx,0,sx+16*u,0);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,'rgba(255,255,255,.4)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,w,h);c.restore();
    rr(x,y,pw,ph,1.5);c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=u*.5;c.stroke();
    F(700,6.8);const nl=wrap(c,o.title,84*u).slice(0,2);nl.forEach((l,i)=>T(l,50,y+ph+8+i*7.2,6.8,'#fff',700,'center'));T(`★ ${score10(o)} / 10`,50,y+ph+8+(nl.length-1)*7.2+7.5,6.2,a,700,'center','Inter')});
  }
  if(idx===4){
-  c.save();c.globalAlpha=seg(p,0,.3);const g=c.createRadialGradient(50*u,80*u,0,50*u,80*u,(48+3*Math.sin(Math.min(p,.65)*9))*u);g.addColorStop(0,rg(a,.55));g.addColorStop(.6,rg(b,.22));g.addColorStop(1,rg(b,0));c.fillStyle=g;c.fillRect(0,0,w,h);c.restore();
+  c.save();c.globalAlpha=seg(p,0,.2);const g=c.createRadialGradient(50*u,80*u,0,50*u,80*u,(48+3*Math.sin(Math.min(p,.35)*9))*u);g.addColorStop(0,rg(a,.55));g.addColorStop(.6,rg(b,.22));g.addColorStop(1,rg(b,0));c.fillStyle=g;c.fillRect(0,0,w,h);c.restore();
   fxLayer(c,w,h,p,P,'bold');
-  A(seg(p,0,.2),()=>lab('YOUR ARCHETYPE',34));
+  A(seg(p,0,.1),()=>lab('YOUR ARCHETYPE',34));
   const ent=fxEntrance(P.fx,p);
   c.save();c.translate((50+ent.dx)*u,(75+ent.dy)*u);c.rotate(ent.rot);const sc=Math.max(.001,ent.sc);c.scale(sc,sc);F(400,34,'Inter');c.textAlign='center';c.fillStyle='#fff';c.fillText(P.e,0,0);c.restore();
-  A(seg(p,.3,.55),()=>{F(700,11);const nl=wrap(c,P.name,84*u);nl.forEach((l,i)=>T(l,50,97+i*12,11,gr,700,'center'));
-   const y=97+(nl.length-1)*12+9;F(400,5.6,'Inter');const dl=wrap(c,P.d,76*u);dl.forEach((l,i)=>T(l,50,y+i*7,5.6,'#c4c4d4',400,'center','Inter'));
-   pillC(`Secondary: ${s.sub.e} ${s.sub.name}`,y+(dl.length-1)*7+4,5)});
-  A(seg(p,.55,.75),()=>receipt(150));
+  A(seg(p,.18,.32),()=>{F(700,11);const nl=wrap(c,P.name,84*u);nl.forEach((l,i)=>T(l,50,95+i*12,11,gr,700,'center'));
+   const y=95+(nl.length-1)*12+9;F(400,5.6,'Inter');const dl=wrap(c,P.d,76*u);dl.forEach((l,i)=>T(l,50,y+i*6,5.6,'#c4c4d4',400,'center','Inter'));
+   pillC(`Secondary: ${s.sub.e} ${s.sub.name}`,y+(dl.length-1)*6+3,4.5)});
+  A(seg(p,.26,.35),()=>receipt(150));
  }
  if(idx===5){
   let pb=0;
-  A(seg(p,0,.25),()=>{
+  A(seg(p,0,.15),()=>{
    T(P.e,94,34.5,8,'#fff',400,'right','Inter');F(700,8);const nl=wrap(c,P.name,88*u);nl.forEach((l,i)=>T(l,6,39+i*9,8,gr,700));
    let y=39+(nl.length-1)*9;
    const tx=(t,sz,col,gap,lh)=>{F(400,sz,'Inter');y+=gap;wrap(c,t,88*u).forEach((l,i)=>{if(i)y+=lh;T(l,6,y,sz,col,400,'left','Inter')})};
@@ -549,9 +551,9 @@ function drawSlide(c,w,h,idx,p,im){
    pb=py+8});
   const n=s.picks.length,cols=n>=9?3:n>=7?4:3,rows=Math.ceil(n/cols),cw=(88-2*(cols-1))/cols,top=pb+3,room=142-top,
    ch=Math.min(cw*(n>=9?1.1:1.5),Math.max(6,(room-2*(rows-1))/rows)),gy=top+(room-(rows*ch+2*(rows-1)))/2;
-  s.picks.forEach((o,i)=>{const row=Math.floor(i/cols),rc=Math.min(cols,n-row*cols),x=6+(88-(rc*cw+2*(rc-1)))/2+(i%cols)*(cw+2),y=gy+row*(ch+2),k=seg(p,.05+i*.03,.3+i*.03);cover(o,im&&im[i],x,y,cw,ch,k);
+  s.picks.forEach((o,i)=>{const row=Math.floor(i/cols),rc=Math.min(cols,n-row*cols),x=6+(88-(rc*cw+2*(rc-1)))/2+(i%cols)*(cw+2),y=gy+row*(ch+2),k=seg(p,.03+i*.015,.15+i*.015);cover(o,im&&im[i],x,y,cw,ch,k);
    if(!i){c.save();c.globalAlpha=k;rr(x,y,cw,ch,1.5);c.strokeStyle='#fbbf24';c.lineWidth=u*.5;c.stroke();const gg=c.createLinearGradient((x+1)*u,0,(x+7.4)*u,0);gg.addColorStop(0,'#fde047');gg.addColorStop(1,'#f59e0b');rr(x+1,y+1,7.2,4.8,2.4);c.fillStyle=gg;c.fill();T('#1',x+4.6,y+4.5,3.2,'#422006',700,'center');c.restore()}});
-  A(seg(p,.4,.62),()=>{T(`${s.est?'~':''}${s.shows.toLocaleString()} shows · ${s.est?'~':''}${s.eps.toLocaleString()} eps`,6,149,4.2,'#a1a1b5',400,'left','Inter');c.globalAlpha*=.6;T('anidna.pages.dev',94,149,4.2,'#a1a1b5',400,'right','Inter')});
+  A(seg(p,.22,.35),()=>{T(`${s.est?'~':''}${s.shows.toLocaleString()} shows · ${s.est?'~':''}${s.eps.toLocaleString()} eps`,6,149,4.2,'#a1a1b5',400,'left','Inter');c.globalAlpha*=.6;T('anidna.pages.dev',94,149,4.2,'#a1a1b5',400,'right','Inter')});
  }
  c.restore();
 }
@@ -577,7 +579,7 @@ async function showSel(){
 /* ---------- modal, save & share ---------- */
 const modal=h=>{$('#mbody').innerHTML=h;$('#modal').classList.replace('hidden','flex')};
 let MODAL_URL=null;
-const hideModal=()=>{const vc=VC;VC=null;try{if(vc)vc()}catch(e){}try{if(MODAL_URL)URL.revokeObjectURL(MODAL_URL)}catch(e){}MODAL_URL=null;try{$('#modal').classList.replace('flex','hidden');$('#mbody').innerHTML=''}catch(e){}};
+const hideModal=()=>{const vc=VC;VC=null;try{if(vc)vc()}catch(e){}try{if(LV&&LV.url===MODAL_URL)LV.url=null}catch(e){}try{if(MODAL_URL)URL.revokeObjectURL(MODAL_URL)}catch(e){}MODAL_URL=null;try{$('#modal').classList.replace('flex','hidden');$('#mbody').innerHTML=''}catch(e){}};
 const showMsg=(t,m)=>modal(`<p class="font-display text-lg font-bold">${t}</p><p class="mt-2 text-sm text-white/70">${m}</p><button class="btn btn-p mt-4" data-act="mclose">OK</button>`);
 function showSave(cv,i,note){
  let url;try{url=cv.toDataURL('image/png')}catch(e){return showMsg('Couldn’t prepare the image','Please try again, or open this page in Chrome/Safari.')}
@@ -612,6 +614,15 @@ function warmShare(i){
  if('requestIdleCallback' in window)requestIdleCallback(run,{timeout:4000});else setTimeout(run,2500);
 }
 const canShareFiles=f=>{try{return !!(f&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]}))}catch(e){return false}};
+/* Label helper: true when the device can actually hand a file to the share sheet. */
+const canShareFile=()=>{
+ try{
+  const img=new File([new Blob(['x'],{type:'image/png'})],'x.png',{type:'image/png'});
+  if(canShareFiles(img))return true;
+  const vid=new File([new Blob(['x'],{type:'video/mp4'})],'x.mp4',{type:'video/mp4'});
+  return canShareFiles(vid);
+ }catch(e){return false}
+};
 const shareFile=(blob,i)=>{try{return new File([blob],`anidna-slide-${i+1}.png`,{type:'image/png'})}catch(e){return null}};
 function sharePreview(blob,i){
  if(MODAL_URL)URL.revokeObjectURL(MODAL_URL);
@@ -636,8 +647,12 @@ function doShare(blob,i){
 }
 function shareMenu(i){
  const low=!!((navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4));
- modal(`<p class="font-display text-lg font-bold">Share Slide ${i+1}</p><p class="mt-1 text-sm text-white/65">Share an instant PNG, or an animated video with the receipt caption.</p><div class="mt-4 grid gap-2"><button class="btn btn-p" data-act="shareimg" data-i="${i}">🖼 Share Image (PNG)</button><button class="btn" data-act="videoslide" data-i="${i}">🎬 Share Slide Video · 7s</button><button class="btn" data-act="videoreel">🎬 Share Full Reel · 30s</button></div><p class="mt-3 text-xs text-white/45">Video exports in 9:16 at ${low?'720×1280':'1080×1920'}.${low?' Low-memory device detected — this keeps recording reliable.':' Full-resolution covers.'}</p>`);
+ const can=canShareFile(),verb=can?'Share':'Save';
+ modal(`<p class="font-display text-lg font-bold">Share Slide ${i+1}</p><p class="mt-1 text-sm text-white/65">Pick a single slide or the full 6-slide reel. Videos include the receipt caption.</p><div class="mt-4 grid gap-2"><button class="btn btn-p" data-act="shareimg" data-i="${i}">${can?'↗':'⬇'} ${verb} Slide ${i+1} Image (PNG)</button><button class="btn" data-act="videoslide" data-i="${i}">🎬 ${verb} Slide ${i+1} Video (9s)</button><button class="btn" data-act="videoreel">🎬 ${verb} Full 6-Slide Reel (30s)</button></div><p class="mt-3 text-xs text-white/45">Video exports in 9:16 at ${low?'720×1280':'1080×1920'}.${low?' Low-memory device detected — this keeps recording reliable.':' Full-resolution covers.'}</p>`);
 }
+/* Reuse an already-rendered video for the same result + mode + slide instead of re-rendering. */
+function cachedVideo(mode,idx){const v=LV;return v&&v.ver===slideVer&&v.mode===mode&&(mode==='reel'||v.idx===idx)?v:null}
+function openVideo(mode,idx){const v=cachedVideo(mode,idx);if(v){showVideoReady(v);return}exportVideo(mode,idx)}
 let shareReq=0;
 function shareSlide(i){
  const my=++shareReq,cached=SLIDE_BLOBS.get(slideKey(i));
@@ -649,7 +664,7 @@ function shareSlide(i){
  }).catch(()=>{if(my===shareReq)showMsg('Couldn’t prepare the slide','Please try again.')});
 }
 
-/* ---------- video export (requestAnimationFrame): one slide = 5s, full reel = 24s ---------- */
+/* ---------- video export (requestAnimationFrame): one slide = 9s, full reel = 30s (5s/slide) ---------- */
 const MT=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm'];
 const small=m=>{if(!m)return null;const k=document.createElement('canvas');k.width=180;k.height=260;const q=k.getContext('2d'),f=Math.max(180/m.width,260/m.height);q.drawImage(m,(180-m.width*f)/2,(260-m.height*f)/2,m.width*f,m.height*f);return k};
 const smallImgs=im=>{const r=im.map(small);r.s=(im.s||[]).map(small);r.e=(im.e||[]).map(small);r.a=im.a;return r};
@@ -657,13 +672,13 @@ let LV=null,videoReq=0;
 const videoFile=v=>{try{return new File([v.blob],v.name,{type:v.type})}catch(e){return null}};
 function showVideoReady(v){
  if(MODAL_URL)URL.revokeObjectURL(MODAL_URL);
- const url=MODAL_URL=URL.createObjectURL(v.blob),f=videoFile(v),can=canShareFiles(f),webm=v.type==='video/webm';
+ const url=MODAL_URL=URL.createObjectURL(v.blob);v.url=url;LV=v;const f=videoFile(v),can=canShareFiles(f),webm=v.type==='video/webm';
  const note=(webm?'This browser records WebM. WhatsApp and Instagram may reject WebM — save the file and attach it manually, or share the PNG instead.':can?'The share sheet can attach this video with the receipt caption.':'This browser can’t attach video files to the share sheet. Save the video, then post it manually.')+(mobile?' Long-press the video to save it to your camera roll.':'');
  modal(`<p class="font-display text-lg font-bold">Your video is ready</p><video src="${url}" controls playsinline class="mx-auto mt-3 max-h-[52vh] rounded-xl"></video><div class="mt-3 grid gap-2">${can?`<button class="btn btn-p" data-act="vshare">↗ Share Video</button>`:''}<a href="${url}" download="${v.name}" class="btn ${can?'':'btn-p'} inline-block">⬇ Save video</a><button class="btn" data-act="copycap">📋 Copy caption</button><button class="btn" data-act="shareimg" data-i="${v.i||0}">🖼 Share image instead</button></div><p class="mt-2 text-xs text-white/50">${note}</p>`);
 }
 function showVideoBlocked(v){
  if(MODAL_URL)URL.revokeObjectURL(MODAL_URL);
- const url=MODAL_URL=URL.createObjectURL(v.blob),webm=v.type==='video/webm';
+ const url=MODAL_URL=URL.createObjectURL(v.blob);v.url=url;LV=v;const webm=v.type==='video/webm';
  modal(`<p class="font-display text-lg font-bold">Can’t share this video</p><p class="mt-1 text-sm text-white/70">${webm?'This browser records WebM, which many apps reject.':'This browser can’t attach video files to the share sheet.'} Save the video and attach it manually, or share the PNG with the caption.</p><video src="${url}" controls playsinline class="mx-auto mt-3 max-h-[45vh] rounded-xl"></video><div class="mt-3 grid gap-2"><a href="${url}" download="${v.name}" class="btn btn-p inline-block">⬇ Save video</a><button class="btn" data-act="copycap">📋 Copy caption</button><button class="btn" data-act="shareimg" data-i="${v.i||0}">🖼 Share image instead</button></div>${mobile?'<p class="mt-2 text-xs text-white/45">Long-press the video to save it to your camera roll.</p>':''}`);
 }
 async function shareVideo(){
@@ -683,7 +698,7 @@ async function lockScreen(){
 function unlockScreen(){wakeWanted=false;try{if(wakeLock){wakeLock.release();wakeLock=null}}catch(e){}}
 addEventListener('visibilitychange',()=>{if(wakeWanted&&document.visibilityState==='visible')lockScreen()});
 async function exportVideo(mode,at){
- const my=++videoReq,single=mode==='slide',idx=single?(Number.isInteger(at)?at:cur()):0,dur=single?7000:30000,per=single?7000:5000;
+ const my=++videoReq,single=mode==='slide',idx=single?(Number.isInteger(at)?at:cur()):0,dur=single?9000:30000,per=single?9000:5000,ver=slideVer;
  const low=!!((navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4));
  const W=low?720:1080,H=low?1280:1920,bps=low?2.5e6:3.5e6;
  const cap=document.createElement('canvas');cap.width=W;cap.height=H;
@@ -698,17 +713,32 @@ async function exportVideo(mode,at){
   rec=new MediaRecorder(cap.captureStream(24),{mimeType:mt,videoBitsPerSecond:bps});
   rec.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
   const stopped=new Promise((res,rej)=>{rec.onstop=res;rec.onerror=()=>rej(new Error('rec'))});
-  modal(`<p id="vp" class="font-semibold">${single?`Rendering Slide ${idx+1} Video… (0%)`:'Rendering Full Reel… Slide 1/6 (0%)'}</p><div class="mt-3 h-2 overflow-hidden rounded bg-white/10"><div id="vb" class="h-full rounded bg-gradient-to-r from-cyan-400 to-violet-500" style="width:0"></div></div><p class="mt-2 text-xs text-white/40">${W}×${H} · ${single?'7s':'30s'} · keep this tab open while rendering.</p><button class="btn mt-4" data-act="vcancel">Cancel</button>`);
+  modal(`<p id="vp" class="font-semibold">${single?`Rendering Slide ${idx+1} Video… (0%)`:'Rendering Full Reel… Slide 1/6 (0%)'}</p><div class="mt-3 h-2 overflow-hidden rounded bg-white/10"><div id="vb" class="h-full rounded bg-gradient-to-r from-cyan-400 to-violet-500" style="width:0"></div></div><p class="mt-2 text-xs text-white/40">${W}×${H} · ${single?'9s':'30s'} · keep this tab open while rendering.</p><button class="btn mt-4" data-act="vcancel">Cancel</button>`);
   const myVC=()=>{cancelled=true;if(raf)cancelAnimationFrame(raf);raf=0;if(fallback)clearInterval(fallback);fallback=0;if(guard)clearTimeout(guard);guard=0;try{if(rec&&rec.state!=='inactive')rec.stop()}catch(e){}};
   VC=myVC;
   await lockScreen();
-  rec.start(250);const t0=performance.now();
-  let last=0;
+  /* MediaRecorder drops the first ~200ms while it spins up and can clip the tail. Capture a short p=0
+     warm-up, then hold the final p=1 frame before stopping so the encoded file reaches the target length. */
+  const warm=200,tail=450;
+  rec.start(250);
+  const t0=performance.now()+warm;
+  let last=0,tailAt=0;
   const draw=()=>{
-   const now=performance.now(),e=now-t0,k=Math.min(e,dur-1),sl=single?idx:Math.floor(k/per),pct=Math.round(Math.min(e,dur)/dur*100);
-   try{drawSlide(c,W,H,sl,(k%per)/per,im)}catch(x){}
+   const now=performance.now(),e=now-t0,live=e>=0;
+   const sl=single?idx:(live?Math.min(LAST,Math.floor(Math.min(e,dur-1)/per)):0);
+   const pp=!live?0:(e>=dur?1:(e%per)/per);
+   const pct=!live?0:Math.round(Math.min(e,dur)/dur*100);
+   try{drawSlide(c,W,H,sl,pp,im)}catch(x){}
    const vp=$('#vp');if(vp){vp.textContent=single?`Rendering Slide ${idx+1} Video… (${pct}%)`:`Rendering Full Reel… Slide ${sl+1}/6 (${pct}%)`;const vb=$('#vb');if(vb)vb.style.width=pct+'%'}
-   if(e>=dur){if(fallback)clearInterval(fallback);fallback=0;try{if(rec.state!=='inactive')rec.stop()}catch(x){}return false}
+   if(e>=dur){
+    if(!tailAt)tailAt=now;
+    if(now-tailAt>=tail){
+     if(fallback)clearInterval(fallback);fallback=0;
+     try{if(rec.requestData)rec.requestData()}catch(x){}
+     try{if(rec.state!=='inactive')rec.stop()}catch(x){}
+     return false;
+    }
+   }
    return true;
   };
   const loop=()=>{if(cancelled)return;const now=performance.now();if(now-last>=33){last=now;if(!draw())return}raf=requestAnimationFrame(loop)};
@@ -716,8 +746,8 @@ async function exportVideo(mode,at){
   /* Timer fallback keeps the canvas/recorder moving if rAF stalls (background tab or heavily throttled phone). */
   fallback=setInterval(()=>{if(cancelled)return;const now=performance.now();if(now-last>=250){last=now;if(!draw()){clearInterval(fallback);fallback=0}}},250);
   /* Watchdog: never leave the progress modal stuck forever. */
-  guard=setTimeout(()=>{if(!cancelled&&rec&&rec.state!=='inactive'){try{rec.stop()}catch(e){}}},dur+10000);
-  await Promise.race([stopped,new Promise(r=>setTimeout(r,dur+15000))]);
+  guard=setTimeout(()=>{if(!cancelled&&rec&&rec.state!=='inactive'){try{rec.stop()}catch(e){}}},dur+warm+tail+10000);
+  await Promise.race([stopped,new Promise(r=>setTimeout(r,dur+warm+tail+15000))]);
   if(VC===myVC)VC=null;
   if(fallback)clearInterval(fallback);fallback=0;
   if(guard)clearTimeout(guard);guard=0;
@@ -728,7 +758,7 @@ async function exportVideo(mode,at){
  if(cancelled)return toast('Video export cancelled');
  const type=mt.split(';')[0],blob=new Blob(ch,{type});if(!blob.size)return bad();
  const ext=type==='video/mp4'?'mp4':'webm',name=(single?`anidna-slide-${idx+1}`:'anidna-wrapped')+'.'+ext;
- LV={blob,type,name,i:single?idx:0};
+ LV={blob,type,name,url:null,ver,mode:single?'slide':'reel',idx:single?idx:0,i:single?idx:0};
  showVideoReady(LV);
 }
 
@@ -805,7 +835,7 @@ let tt;function toast(m,ms=2600){const t=$('#toast');t.textContent=m;t.classList
 const open=()=>!$('#story').classList.contains('hidden'),cur=()=>open()?si:sel,pauseIf=()=>{if(open()){paused=true;$('#pz').textContent='▶'}};
 document.addEventListener('click',e=>{
  const a=e.target.closest('[data-act]');if(!a||a.disabled)return;
- ({play,save:()=>{pauseIf();saveSlide(cur())},share:()=>{pauseIf();shareMenu(cur())},shareimg:el=>{const n=+el.dataset.i,i=Number.isInteger(n)?n:cur();hideModal();shareSlide(i)},vshare:shareVideo,videoslide:el=>{const n=+el.dataset.i;pauseIf();exportVideo('slide',Number.isInteger(n)?n:cur())},videoreel:()=>{pauseIf();exportVideo('reel')},vslide:()=>{pauseIf();exportVideo('slide')},vreel:()=>{pauseIf();exportVideo('reel')},mclose:hideModal,vcancel:hideModal,bclose:()=>$('#inapp').classList.add('hidden'),close:closeStory,
+ ({play,save:()=>{pauseIf();saveSlide(cur())},share:()=>{pauseIf();shareMenu(cur())},shareimg:el=>{const n=+el.dataset.i,i=Number.isInteger(n)?n:cur();hideModal();shareSlide(i)},vshare:shareVideo,videoslide:el=>{const n=+el.dataset.i;pauseIf();openVideo('slide',Number.isInteger(n)?n:cur())},videoreel:()=>{pauseIf();openVideo('reel')},vslide:()=>{pauseIf();openVideo('slide',cur())},vreel:()=>{pauseIf();openVideo('reel')},mclose:hideModal,vcancel:hideModal,bclose:()=>$('#inapp').classList.add('hidden'),close:closeStory,
   prev:()=>go(si-1),next:()=>si<LAST&&go(si+1),
   doshare:el=>{const i=+el.dataset.i,b=SLIDE_BLOBS.get(slideKey(i));if(b)doShare(b,i);else{hideModal();shareSlide(i)}},
   copycap:()=>{navigator.clipboard.writeText(shareText()).then(()=>toast('Caption copied')).catch(()=>toast('Couldn’t copy caption'))},
