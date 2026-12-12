@@ -257,3 +257,22 @@ Optional future polish:
 - The result-screen preview canvas is intentionally static at `p=1`; it does not preview the entrance motion.
 
 Still requires a physical phone: OS share sheet, WhatsApp/Instagram MP4/WebM acceptance, long 1080p reel heat/stutter, and iOS Safari save behavior.
+
+## Security review (pre-merge)
+
+- No secrets, tokens, or credentials in the tracked tree; the AniList GraphQL call is public and unauthenticated.
+- All user- and AniList-derived strings pass through `esc()` before `innerHTML` (usernames, titles, studio names, receipts). No `eval`, `document.write`, or `postMessage` sinks.
+- `functions/img.js` is restricted to AniList HTTPS image hosts, rejects credentials and non-443 ports, re-validates every manual redirect, enforces an 8 MB cap and an image-only content type, and sets `nosniff` + CORS headers.
+- Live deploy checks: foreign host / HTTP / credentialed URLs return `403`; direct AniList covers return `200` with `Access-Control-Allow-Origin` reflected for `anidna.pages.dev`; main page returns `200`.
+
+## Deployment
+
+- Merged `fix/share-video-safe-zones` into `main` (fast-forward to `f3e13a4`) and pushed to `origin/main`.
+- Cloudflare Pages built and deployed `main` successfully. Live: https://anidna.pages.dev
+- Live smoke test: sample loads 9/9 covers (HTTP 200), result canvas renders, story FX animate, Picky Critic emoji uses `targetIn`, share menu opens, zero console errors.
+
+### Known caveat: `/img` proxy on Cloudflare
+
+AniList returns `403 {"message":"You have been manually blocked..."}` to `fetch()` calls originating from Cloudflare Workers/Pages Functions, regardless of user-agent, browser-style headers, or referer. This is an upstream policy block on Worker subrequests (likely the `cf-worker` header), not an allowlist bug.
+
+Impact is low because `s4.anilist.co` already reflects the site origin in `Access-Control-Allow-Origin`, so direct `crossOrigin="anonymous"` cover loading works and the canvas stays untainted. `/img` remains only as a last-resort fallback and will `502` for allowed URLs until AniList lifts the Worker block. Fixing it would require a non-Worker egress or a third-party proxy, which the project intentionally avoids.
