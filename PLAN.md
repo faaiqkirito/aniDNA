@@ -1,0 +1,196 @@
+# AniDNA — Share, Video, Safe-Zone & Image Proxy Plan
+
+Branch: `fix/share-video-safe-zones` (based on `main` at `27268c8`)
+
+## Verified findings
+
+### 1. Share only sends the PNG
+
+- The main Share button calls `shareSlide(cur())`, which renders/caches a PNG and calls `doShare()`.
+- There is no image/video choice from the main Share button.
+- `shareVideo()` attaches the video file but omits the receipt caption.
+- If the share sheet rejects a video, the current fallback silently downloads it.
+- Browsers that can only record `video/webm` do not get a clear explanation; WhatsApp/Instagram often reject WebM.
+
+### 2. Current durations
+
+- Live story auto-advance: 4s (`DUR=4000`).
+- Single slide video: 5s.
+- Full reel: 24s (4s x 6).
+- Button labels: 5s / 24s.
+
+Target: 5s live story, 7s single video, 30s full reel (5s x 6), labels updated.
+
+### 3. Exported slides violate Instagram/WhatsApp safe zones
+
+At 1080x1920 the safe band is `y=22..152` (237.6px..1641.6px).
+At 720x1280 it is `y=22..152` (158.4px..1094.4px).
+
+Measured with an instrumented `fillText()` audit:
+
+| Element | 1080x1920 current | 720x1280 current | Safe limit |
+|---|---:|---:|---:|
+| Global header text top | 75.6px | 50.4px | >=237.6 / >=158.4 |
+| Slide 1 receipt bottom | 1803.6px | 1202.4px | <=1641.6 / <=1094.4 |
+| Slide 2/3 receipt bottom | 1780.9px | 1187.3px | <=1641.6 / <=1094.4 |
+| Slide 4 score bottom (sample) | 1689.1px | 1126.1px | <=1641.6 / <=1094.4 |
+| Slide 4 score bottom (392-show import) | 1771.2px | 1180.8px | <=1641.6 / <=1094.4 |
+| Slide 5 receipt bottom | 1834.9px | 1223.3px | <=1641.6 / <=1094.4 |
+| Slide 6 emoji top | 48.6px | 32.4px | >=237.6 / >=158.4 |
+| Slide 6 name top | 172.8px | 115.2px | >=237.6 / >=158.4 |
+| Slide 6 footer bottom | 1878.1px | 1252.1px | <=1641.6 / <=1094.4 |
+| Slide 6 cover grid bottom | ~1728px | ~1152px | <=1641.6 / <=1094.4 |
+
+Slide 4's secondary pill text is at 153.39 units and the pill shape is at ~155.3 units, also inside the bottom overlay.
+
+### 4. Slide 6 live preview is cramped on tall phones
+
+| Viewport | Stage | Current #c5 | Target with full-height stage |
+|---|---:|---:|---:|
+| 390x844 | 390x693 | 252x448 | ~350x622 |
+| 360x800 | 360x640 | 230x410 | ~320x569 |
+| 320x568 | 320x568 | 200x356 | 200x356 |
+| 430x932 | 430x764 | 281x499 | ~390x693 |
+
+The stage is currently locked to 9:16, leaving large black bars on 20:9 phones.
+
+### 5. Video export benchmark
+
+| Setting | Wall time | File size | Draw FPS | Avg draw | Max draw |
+|---|---:|---:|---:|---:|---:|
+| 720p @2.5 Mbps, 7s | 7.0s | 578KB | 41.8 | 1.07ms | 6.2ms |
+| 1080p @3.0 Mbps, 7s | 7.0s | 471KB | 22.3 | 1.01ms | 12.1ms |
+| 1080p @3.0 Mbps, 30s reel | 30.0s | 1.86MB | 20.2 | 1.18ms | 54.3ms |
+| 1080p @3.5 Mbps, 7s, full images | 7.1s | 538KB | 22.4 | 1.03ms | 8.3ms |
+
+1080p is visibly sharper. Draw cost is ~1ms; headless software encoding is the bottleneck, not `drawSlide`.
+
+### 6. Live /img proxy is broken
+
+- Live request for a valid `s4.anilist.co` cover returns `403 Upstream error`.
+- Direct Node fetch of the same cover returns `200 image/jpeg` (83,333 bytes).
+- The current proxy sends only `User-Agent: AniDNA-ImageProxy/1.0`.
+- A temporary copy with browser-like `Accept`, `Accept-Language`, `Referer`, and a standard browser UA returns 200 locally.
+- Mocked checks still pass: offsite redirect 403, HTML 415, oversized header/body 413.
+
+`loadImg()` currently has a 5s deadline and 2.5s per candidate, so direct + `?cors=1` can consume the budget before `/img` is tried. `cov()` also renders non-CORS images, which can poison the cache for canvas loading.
+
+### 7. Other bugs
+
+- Closing the video progress modal via X/backdrop sets `VC=null` without cancelling the recorder.
+- `doShare()` falls back to sharing a text+URL without the image.
+- Upstream proxy failures return the upstream status (403) rather than a clear 502.
+- Proxy URLs do not reject credentials or non-443 ports.
+
+## Implementation plan
+
+### app.js
+
+1. **Share menu**
+   - Main Share opens a modal with:
+     - Share Image (PNG) — pre-warmed synchronous file share.
+     - Share Slide Video (7s).
+     - Share Full Reel (30s).
+   - Video shares include `text: shareText()` so the receipt caption is attached.
+   - Detect WebM-only recording and warn clearly.
+   - If `navigator.canShare({files:[video]})` is false, show a save/attach explanation instead of silently downloading.
+   - Remove the text+URL image fallback; show the PNG fallback modal instead.
+   - Cancel in-flight video export when the progress modal is closed.
+
+2. **Timing**
+   - `DUR=5000`.
+   - Single video 7000ms; reel 30000ms with 5000ms per slide.
+   - Update labels/comments.
+
+3. **Safe-zone layout**
+   - Header baseline 26.5 (top ~22.7).
+   - Receipts at y=150 (label at 144).
+   - Slide 1: move "estimated from your picks" under the label; compact stats/pill by 12 units when the avatar is present.
+   - Slide 2: rows 58/82/106; receipt 150.
+   - Slide 3: boxes 44-90 and 94-140; receipt 150.
+   - Slide 4: cover 90-127; title 134; score max 148.6; shrink long titles to 2 lines.
+   - Slide 5: emoji center 76; name 96; description ends by ~122; pill ends by ~137; receipt 150.
+   - Slide 6: header 26.5; name 39; footer 149; grid bottom <=142; drop the long description and genre line from the ID card to keep the 3x3 covers readable.
+   - Clamp decorative FX that draws below y=150 where practical.
+
+4. **Images**
+   - `loadImg` deadline 8000ms.
+   - Add `crossorigin="anonymous"` to `cov()` images and the avatar.
+   - Use full images for 1080p video; 180x260 thumbnails only for 720p fallback.
+
+5. **Video**
+   - Default 1080x1920, 24fps, 3.5 Mbps.
+   - Fall back to 720x1280, 2.5 Mbps when `deviceMemory <= 4` or `hardwareConcurrency <= 4`.
+   - Video-ready modal shows a primary Share Video Now when supported, plus Save and Copy caption.
+   - WebM warning and clear manual-share fallback.
+
+### styles.css / index.html
+
+- Move `#stage` sizing to CSS.
+- Add `@media (max-aspect-ratio: 9/16)` so the stage fills tall phones:
+  - `width:100vw; height:100dvh; aspect-ratio:auto; border-radius:0`.
+- Slide 6 canvas wrapper width 100% (let `fitSlide()` scale to fit).
+- Update button labels to 7s / 30s.
+
+### functions/img.js
+
+- Send browser-like `Accept`, `Accept-Language`, `Referer`, and a standard browser UA.
+- Remove `AniDNA-ImageProxy/1.0`.
+- Reject credentials and non-443 ports.
+- Return 502 for upstream failures and log the upstream status.
+- Keep the strict AniList host allowlist, redirect validation, MIME allowlist, and 8MB cap.
+
+## Verification after edits
+
+- `node --check app.js`
+- `node --input-type=module --check < functions/img.js`
+- `git diff --check`
+- Real Node fetch to a live AniList cover.
+- Local proxy tests: valid 200, bad host 403, non-HTTPS 403, offsite redirect 403, HTML 415, >8MB 413.
+- CDP/Playwright at 390x844, 360x800, 320x568, 430x932:
+  - Zero horizontal overflow.
+  - Instrument `fillText` and assert all non-FX text is within y=22..152.
+  - Receipts visible on Slides 1, 2, 3, 5; hidden on 4 and 6.
+  - Share menu opens; image share has 1 file; video share has 1 file + caption.
+  - 7s single and 30s reel exports complete; report size/wall time.
+  - WebM-only warning path works.
+  - Closing the progress modal cancels the recorder.
+- Physical device tests still needed for the real OS share sheet, WhatsApp/Instagram MP4/WebM acceptance, 1080p 30s heat/stutter, and iOS Safari recording/save behavior.
+
+## Implementation status (branch `fix/share-video-safe-zones`)
+
+Done:
+- Main Share opens a format menu: PNG, 7s slide video, 30s full reel.
+- Video shares pass `text: shareText()` (receipt caption) to `navigator.share`.
+- WebM-only and `canShare` rejection now open an explanation modal with Save, Copy caption, and Share image options.
+- Video timing: 7s slide / 30s reel (5s per slide); live story 5s.
+- Video defaults: 1080x1920, 24fps, 3.5 Mbps; 720x1280, 2.5 Mbps on <=4GB / <=4 core devices.
+- Closing the progress modal (X, backdrop, or Cancel) stops MediaRecorder and cancels the export.
+- Slide layout moved into y=22..152; slide 6 drops the long description/genre line, keeps 9 covers, and uses a full-width live canvas.
+- Safe-zone-safe decorative FX clamps.
+- `/img` proxy sends browser-like `Accept`, `Accept-Language`, `Referer`, and UA; rejects credentials/non-443 ports; follows only allowlisted redirects; returns 502 for upstream failures.
+- `loadImg()` deadline 8000ms; `cov()` images request CORS anonymously.
+
+Verification run locally (headless Chrome 159, mobile emulation):
+- `node --check app.js`, module syntax check, `git diff --check`: pass.
+- 1080x1920 instrumented `fillText()` audit: all 6 slides inside y=22..152.
+  - min top 23.44 units, max bottom 150.93 units.
+  - receipts present on slides 1, 2, 3, 5 and absent on 4, 6.
+  - 392-show import with avatar + long username: same bounds, no violations; receipts regenerated deterministically.
+- Phone stage sizing:
+  - 390x844 -> stage 390x844, slide 6 canvas 350x622, no horizontal overflow.
+  - 360x800 -> 360x800, 320x569.
+  - 320x568 -> 320x568, 200x356.
+  - 430x932 -> 430x932, 390x693.
+- Share menu shows the three expected choices.
+- 7s 1080p MP4 export: 432,876 bytes in 7.18s; ready modal showed Save/Copy/Share image because headless `canShare(files)` was false.
+- 30s 1080p MP4 reel: 2,075,904 bytes in 30.14s; metadata duration 29.925s.
+- PNG share: ready modal and no-share fallback both show the image; blob 1,846,430 bytes.
+- Mocked `navigator.share`: image share sent `anidna-slide-1.png`, video share sent `anidna-slide-1.mp4`, both with the receipt caption. With `canShare` false, the video path opened the attach/save explanation and made zero share calls.
+- WebM-only ready modal shows the WebM warning and Save/Copy/Share image actions.
+- Live timing: `DUR=5000`; story advanced from slide 1 to slide 2 after 5.3s.
+- Cancel path: modal hidden, recorder stopped, "Video export cancelled" toast shown.
+- Proxy unit tests: valid 200 + browser headers/CORS, foreign host 403, HTTP 403, credentials 403, non-443 403, allowlisted redirect followed, offsite redirect 403, redirect loop 502, HTML 415, oversized header/body 413, upstream 403 -> 502.
+- Live AniList cover through the local proxy module: 200 image/jpeg, 83,333 bytes.
+
+Still requires a physical phone: OS share sheet, WhatsApp/Instagram MP4/WebM acceptance, long 1080p reel heat/stutter, and iOS Safari save behavior.
