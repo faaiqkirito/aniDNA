@@ -3,7 +3,8 @@ const M='id title{romaji english} coverImage{extraLarge large} genres episodes d
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rg=(h,a)=>{const n=parseInt(h.slice(1),16);return `rgba(${n>>16},${n>>8&255},${n&255},${a})`};
 let S=null,picks=[],R={},slideVer=0,lastImgs=null,drawSeq=0;
-const SLIDE_BLOBS=new Map(),SLIDE_JOBS=new Map();
+const SLIDE_BLOBS=new Map(),SLIDE_JOBS=new Map(),SLIDE_CACHE_MAX=4;
+const slideCachePut=(k,b)=>{SLIDE_BLOBS.delete(k);SLIDE_BLOBS.set(k,b);if(SLIDE_BLOBS.size>SLIDE_CACHE_MAX)SLIDE_BLOBS.delete(SLIDE_BLOBS.keys().next().value)};
 const LAST=5;
 
 async function gql(query,variables){
@@ -216,7 +217,10 @@ function slideHTML(i){
  ][i];
 }
 function paint(){
- $('#bars').innerHTML=[0,1,2,3,4,5].map(i=>`<div class="h-1 flex-1 rounded bg-white/25 overflow-hidden"><div class="h-full bg-white" style="width:${i<si?100:i===si?Math.min(100,el/DUR*100):0}%"></div></div>`).join('');
+ const bars=$('#bars');if(!bars)return;
+ if(bars.children.length!==6)bars.innerHTML='<div class="h-1 flex-1 rounded bg-white/25 overflow-hidden"><div class="h-full bg-white" style="width:0%"></div></div>'.repeat(6);
+ const pct=Math.min(100,el/DUR*100);
+ for(let i=0;i<6;i++){const w=bars.children[i]&&bars.children[i].firstElementChild;if(w)w.style.width=(i<si?100:i===si?pct:0)+'%'}
 }
 function countUp(){document.querySelectorAll('#sl [data-n]').forEach(e=>{const n=+e.dataset.n,t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/1300);e.textContent=Math.round(n*(1-(1-k)**3)).toLocaleString();if(k<1)requestAnimationFrame(f)})(t0)})}
 function storyReceipt(n){
@@ -230,36 +234,60 @@ function storyReceipt(n){
 }
 function go(n){
  if(n<0)n=0;if(n>LAST)return;si=n;el=n===LAST?DUR:0;
+ cancelC5();
  $('#sl').innerHTML=slideHTML(si);paint();countUp();
  storyReceipt(si);fitSlide();
  clearTimeout(fitT);fitT=setTimeout(()=>{if(si===n&&!$('#story').classList.contains('hidden'))fitSlide()},120);
- warmShare(si);
- if(si<LAST)startFx();else stopFx();
- if(si===LAST)getImgs().then(im=>{const cv=$('#c5');if(cv)drawSlide(cv.getContext('2d'),540,960,5,1,im)});
+ if(si<LAST)startFx();else{stopFx();startC5()}
 }
 function play(){
  si=0;paused=false;$('#pz').textContent='❚❚';
+ if(FX_REDUCED&&!play._rm){play._rm=1;toast('Animations reduced by your device’s Reduce Motion setting')}
  $('#story').classList.replace('hidden','flex');go(0);clearInterval(tm);
  tm=setInterval(()=>{if(paused||si===LAST)return;el+=50;paint();if(el>=DUR)go(si+1)},50)}
-function closeStory(){clearInterval(tm);stopFx();$('#story').classList.replace('flex','hidden')}
-let fxRAF=0,fxT0=0;
+function closeStory(){clearInterval(tm);stopFx();cancelC5();$('#story').classList.replace('flex','hidden')}
+let fxRAF=0,fxT0=0,fxLast=0,c5RAF=0;
 function stopFx(){
  if(fxRAF)cancelAnimationFrame(fxRAF);fxRAF=0;
  const cv=$('#fx');if(cv){const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height)}
 }
+function cancelC5(){if(c5RAF)cancelAnimationFrame(c5RAF);c5RAF=0}
+/* Final slide is a 9:16 canvas, so animate its own entrance instead of the (hidden) FX layer. */
+function startC5(){
+ const cv=$('#c5');if(!cv)return;
+ const ctx=cv.getContext('2d');
+ cancelC5();
+ getImgs().then(im=>{
+  if(!cv.isConnected||si!==LAST)return;
+  const t0=performance.now(),dur=1200;let last=0;
+  const loop=t=>{
+   if(!cv.isConnected||si!==LAST){c5RAF=0;return}
+   if(t-last<33){c5RAF=requestAnimationFrame(loop);return}
+   last=t;
+   const p=Math.min(1,(t-t0)/dur);
+   drawSlide(ctx,540,960,5,p,im);
+   c5RAF=p<1?requestAnimationFrame(loop):0;
+  };
+  drawSlide(ctx,540,960,5,0,im);
+  c5RAF=requestAnimationFrame(loop);
+ }).catch(()=>{});
+}
+const FX_LOW=!!((navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4));
 function startFx(){
  stopFx();
  if(FX_REDUCED||!S)return;
  const cv=$('#fx');if(!cv)return;
- const r=cv.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
+ const r=cv.getBoundingClientRect(),dpr=Math.min(FX_LOW?1.25:2,window.devicePixelRatio||1);
  cv.width=Math.max(1,Math.round(r.width*dpr));cv.height=Math.max(1,Math.round(r.height*dpr));
  const ctx=cv.getContext('2d');
- fxT0=performance.now();
+ fxT0=fxLast=performance.now();
  const loop=t=>{
+  fxRAF=requestAnimationFrame(loop);
+  if(t-fxLast<33)return;          /* cap decorative FX at ~30fps */
+  fxLast=t;
   const p=((t-fxT0)%7000)/7000;
   ctx.clearRect(0,0,cv.width,cv.height);
   fxLayer(ctx,cv.width,cv.height,p,S.persona,si===4?'bold':'bg');
-  fxRAF=requestAnimationFrame(loop);
  };
  fxRAF=requestAnimationFrame(loop);
 }
@@ -309,7 +337,13 @@ function wrap(c,t,w){const out=[];let l='';t.split(' ').forEach(x=>{const n=l?l+
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),seg=(p,a,b)=>1-(1-clamp((p-a)/(b-a)))**3,bo=x=>{x=clamp(x);return 1+2.70158*(x-1)**3+1.70158*(x-1)**2};
 
 /* ---------- per-archetype motion ---------- */
-const FX_REDUCED=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const RMQ=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
+let FX_REDUCED=!!(RMQ&&RMQ.matches);
+if(RMQ&&RMQ.addEventListener)RMQ.addEventListener('change',e=>{
+ FX_REDUCED=e.matches;
+ if(FX_REDUCED)stopFx();
+ else if(S&&!$('#story').classList.contains('hidden')&&si<LAST)startFx();
+});
 const fxRnd=(i,s=1)=>{const x=Math.sin(i*127.1+s*311.7)*43758.5453;return x-Math.floor(x)};
 function fxEntrance(fx,p){
  const e=seg(p,.05,.45),b=Math.max(.001,bo((p-.05)/.4));
@@ -518,7 +552,7 @@ async function showSel(){
 /* ---------- modal, save & share ---------- */
 const modal=h=>{$('#mbody').innerHTML=h;$('#modal').classList.replace('hidden','flex')};
 let MODAL_URL=null;
-const hideModal=()=>{const vc=VC;VC=null;if(vc)vc();if(MODAL_URL){URL.revokeObjectURL(MODAL_URL);MODAL_URL=null}$('#modal').classList.replace('flex','hidden');$('#mbody').innerHTML=''};
+const hideModal=()=>{const vc=VC;VC=null;try{if(vc)vc()}catch(e){}try{if(MODAL_URL)URL.revokeObjectURL(MODAL_URL)}catch(e){}MODAL_URL=null;try{$('#modal').classList.replace('flex','hidden');$('#mbody').innerHTML=''}catch(e){}};
 const showMsg=(t,m)=>modal(`<p class="font-display text-lg font-bold">${t}</p><p class="mt-2 text-sm text-white/70">${m}</p><button class="btn btn-p mt-4" data-act="mclose">OK</button>`);
 function showSave(cv,i,note){
  let url;try{url=cv.toDataURL('image/png')}catch(e){return showMsg('Couldn’t prepare the image','Please try again, or open this page in Chrome/Safari.')}
@@ -540,13 +574,17 @@ function getSlideBlob(i){
  const k=slideKey(i);
  if(SLIDE_BLOBS.has(k))return Promise.resolve(SLIDE_BLOBS.get(k));
  if(SLIDE_JOBS.has(k))return SLIDE_JOBS.get(k);
- const p=slideCanvas(i).then(cv=>toBlob(cv)).then(b=>{if(!b)throw new Error('blob');SLIDE_BLOBS.set(k,b);return b}).finally(()=>SLIDE_JOBS.delete(k));
+ const p=slideCanvas(i).then(cv=>toBlob(cv)).then(b=>{if(!b)throw new Error('blob');slideCachePut(k,b);return b}).finally(()=>SLIDE_JOBS.delete(k));
  SLIDE_JOBS.set(k,p);return p;
 }
+let warmKey='',warmReq=0;
 function warmShare(i){
  if(!S)return;
- const run=()=>{getSlideBlob(i).catch(()=>{})};
- if('requestIdleCallback' in window)requestIdleCallback(run,{timeout:2000});else setTimeout(run,800);
+ const k=slideKey(i);if(warmKey===k)return;
+ const my=++warmReq;
+ /* Only pre-render while the result screen is open and the device is idle. Never compete with the story. */
+ const run=()=>{if(my!==warmReq||!S||!$('#story').classList.contains('hidden'))return;warmKey=k;getSlideBlob(i).catch(()=>{})};
+ if('requestIdleCallback' in window)requestIdleCallback(run,{timeout:4000});else setTimeout(run,2500);
 }
 const canShareFiles=f=>{try{return !!(f&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]}))}catch(e){return false}};
 const shareFile=(blob,i)=>{try{return new File([blob],`anidna-slide-${i+1}.png`,{type:'image/png'})}catch(e){return null}};
@@ -612,6 +650,13 @@ async function shareVideo(){
  }
  showVideoBlocked(v);
 }
+let wakeLock=null,wakeWanted=false;
+async function lockScreen(){
+ wakeWanted=true;
+ try{if('wakeLock' in navigator&&!wakeLock){const w=await navigator.wakeLock.request('screen');wakeLock=w;w.addEventListener('release',()=>{if(wakeLock===w)wakeLock=null})}}catch(e){}
+}
+function unlockScreen(){wakeWanted=false;try{if(wakeLock){wakeLock.release();wakeLock=null}}catch(e){}}
+addEventListener('visibilitychange',()=>{if(wakeWanted&&document.visibilityState==='visible')lockScreen()});
 async function exportVideo(mode,at){
  const my=++videoReq,single=mode==='slide',idx=single?(Number.isInteger(at)?at:cur()):0,dur=single?7000:30000,per=single?7000:5000;
  const low=!!((navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4));
@@ -621,7 +666,7 @@ async function exportVideo(mode,at){
  const mt=canRecord?MT.find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}}):null;
  const bad=()=>showMsg('Video export isn’t available here',inApp?'This in-app browser can’t record video. Tap ⋯ → Open in Chrome/Safari, then try again. You can still save any slide as a PNG (hold the image → Save to Photos).':'Your browser couldn’t record the video. Try Chrome, Edge or Safari — or save the slides as PNGs.');
  if(!mt)return bad();
- let cancelled=false;const ch=[];let rec=null,raf=0;
+ let cancelled=false;const ch=[];let rec=null,raf=0,fallback=0,guard=0;
  try{
   try{await Promise.all([document.fonts.load('700 40px "Space Grotesk"'),document.fonts.load('500 30px Inter')])}catch(e){}
   const raw=await getImgs(),im=low?smallImgs(raw):raw,c=cap.getContext('2d');drawSlide(c,W,H,idx,0,im);
@@ -629,20 +674,30 @@ async function exportVideo(mode,at){
   rec.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
   const stopped=new Promise((res,rej)=>{rec.onstop=res;rec.onerror=()=>rej(new Error('rec'))});
   modal(`<p id="vp" class="font-semibold">${single?`Rendering Slide ${idx+1} Video… (0%)`:'Rendering Full Reel… Slide 1/6 (0%)'}</p><div class="mt-3 h-2 overflow-hidden rounded bg-white/10"><div id="vb" class="h-full rounded bg-gradient-to-r from-cyan-400 to-violet-500" style="width:0"></div></div><p class="mt-2 text-xs text-white/40">${W}×${H} · ${single?'7s':'30s'} · keep this tab open while rendering.</p><button class="btn mt-4" data-act="vcancel">Cancel</button>`);
-  const myVC=()=>{cancelled=true;if(raf)cancelAnimationFrame(raf);if(rec&&rec.state!=='inactive')rec.stop()};
+  const myVC=()=>{cancelled=true;if(raf)cancelAnimationFrame(raf);raf=0;if(fallback)clearInterval(fallback);fallback=0;if(guard)clearTimeout(guard);guard=0;try{if(rec&&rec.state!=='inactive')rec.stop()}catch(e){}};
   VC=myVC;
+  await lockScreen();
   rec.start(250);const t0=performance.now();
-  let nxt=0;
-  const frame=()=>{if(cancelled)return;const now=performance.now(),e=now-t0;
-   if(e<dur&&e<nxt-4){raf=requestAnimationFrame(frame);return}
-   nxt=e-nxt>125?e+41.67:nxt+41.67;const k=Math.min(e,dur-1),sl=single?idx:Math.floor(k/per),pct=Math.round(Math.min(e,dur)/dur*100);
+  let last=0;
+  const draw=()=>{
+   const now=performance.now(),e=now-t0,k=Math.min(e,dur-1),sl=single?idx:Math.floor(k/per),pct=Math.round(Math.min(e,dur)/dur*100);
    try{drawSlide(c,W,H,sl,(k%per)/per,im)}catch(x){}
-   const vp=$('#vp');if(vp){vp.textContent=single?`Rendering Slide ${idx+1} Video… (${pct}%)`:`Rendering Full Reel… Slide ${sl+1}/6 (${pct}%)`;$('#vb').style.width=pct+'%'}
-   if(e>=dur){if(rec.state!=='inactive')rec.stop()}else raf=requestAnimationFrame(frame)};
-  raf=requestAnimationFrame(frame);
-  await stopped;
+   const vp=$('#vp');if(vp){vp.textContent=single?`Rendering Slide ${idx+1} Video… (${pct}%)`:`Rendering Full Reel… Slide ${sl+1}/6 (${pct}%)`;const vb=$('#vb');if(vb)vb.style.width=pct+'%'}
+   if(e>=dur){if(fallback)clearInterval(fallback);fallback=0;try{if(rec.state!=='inactive')rec.stop()}catch(x){}return false}
+   return true;
+  };
+  const loop=()=>{if(cancelled)return;const now=performance.now();if(now-last>=33){last=now;if(!draw())return}raf=requestAnimationFrame(loop)};
+  raf=requestAnimationFrame(loop);
+  /* Timer fallback keeps the canvas/recorder moving if rAF stalls (background tab or heavily throttled phone). */
+  fallback=setInterval(()=>{if(cancelled)return;const now=performance.now();if(now-last>=250){last=now;if(!draw()){clearInterval(fallback);fallback=0}}},250);
+  /* Watchdog: never leave the progress modal stuck forever. */
+  guard=setTimeout(()=>{if(!cancelled&&rec&&rec.state!=='inactive'){try{rec.stop()}catch(e){}}},dur+10000);
+  await Promise.race([stopped,new Promise(r=>setTimeout(r,dur+15000))]);
   if(VC===myVC)VC=null;
- }catch(e){if(VC===myVC)VC=null;if(my!==videoReq)return;hideModal();return bad()}
+  if(fallback)clearInterval(fallback);fallback=0;
+  if(guard)clearTimeout(guard);guard=0;
+ }catch(e){if(VC===myVC)VC=null;if(fallback)clearInterval(fallback);if(guard)clearTimeout(guard);if(my!==videoReq)return;hideModal();return bad()}
+ finally{unlockScreen()}
  if(my!==videoReq)return;
  hideModal();
  if(cancelled)return toast('Video export cancelled');

@@ -193,4 +193,29 @@ Verification run locally (headless Chrome 159, mobile emulation):
 - Proxy unit tests: valid 200 + browser headers/CORS, foreign host 403, HTTP 403, credentials 403, non-443 403, allowlisted redirect followed, offsite redirect 403, redirect loop 502, HTML 415, oversized header/body 413, upstream 403 -> 502.
 - Live AniList cover through the local proxy module: 200 image/jpeg, 83,333 bytes.
 
+## Animation / freeze hardening (follow-up)
+
+- Removed automatic full-res PNG prewarm from `go()`. Warm-up now runs only on the result screen, once per slide, after an idle callback, and never while the story is open. Measured 0 `getSlideBlob()` calls during story playback.
+- `hideModal()` now wraps the cancel callback, object-URL revoke and DOM reset in try/catch, so a throwing `MediaRecorder.stop()` can never leave the modal stuck.
+- Video export:
+  - Screen wake lock while recording, reacquired on `visibilitychange`, released in `finally`.
+  - Draw capped at 30fps, plus a 250ms timer fallback if `requestAnimationFrame` stalls.
+  - Watchdog and stop race so the progress modal cannot hang forever.
+  - Cancel stops cleanly: modal hidden in ~718ms, recorder inactive, "Video export cancelled" toast.
+- Slide 6 now animates its own 9:16 canvas entrance over 1.2s (30fps capped) instead of ending on a static frame. Loops cancel on slide change and close.
+- Decorative FX capped at ~30fps; DPR capped at 1.25 on low-memory / <=4-core devices.
+- Progress bars update widths in place instead of rebuilding `#bars` every 50ms.
+- Reduced Motion changes are observed live, with a one-time explanatory toast.
+- Slide PNG cache capped at 4 entries (~7MB max).
+
+Animation verification:
+- No console errors or unhandled exceptions across a full 6-slide pass.
+- FX canvas painted; slide 6 canvas drew multiple animation frames and ended painted.
+- Five open/close cycles left `fxRAF=0` and `c5RAF=0` (no leaked loops).
+- Bars keep node identity across ticks (`same=true`, width advanced 2% -> 8%).
+- 720x1280 text audit: all 6 slides inside y=22..152; max bottom 150.97.
+- Geometry at 320x568, 360x800, 375x667, 390x844, 412x915, 430x932 and 768x1024: no top/bottom canvas clipping, no horizontal overflow.
+- 7s export after changes: 690,426 bytes in 7.16s; wake lock requested and released once.
+- 30s reel after changes: 2,880,483 bytes in 30.25s; metadata duration 30.05s.
+
 Still requires a physical phone: OS share sheet, WhatsApp/Instagram MP4/WebM acceptance, long 1080p reel heat/stutter, and iOS Safari save behavior.
