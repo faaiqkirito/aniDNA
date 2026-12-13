@@ -307,3 +307,30 @@ Verification:
 - Story DOM fits at `390x844`, `360x800`, `320x568`: no clipping, no horizontal overflow.
 - Console: only the browser's automatic `favicon.ico` 404; no app errors.
 - Note: verification used headless Chrome via CDP (Playwright is not installed in this workspace).
+
+## Layout refinement & export robustness (follow-up)
+
+Visual polish pass on the exported/preview slides plus a latent export bug found during verification.
+
+### Layout
+- Header + counter baseline lowered to `y=25.4` (text top `22.34`), so every slide stays inside `y=22..152`.
+- Slide 1: label `38`, count `78`, shows label `88`, stats `112/119.5`, pill `130`; avatar centre moved `51 → 56`.
+- Slide 2: genre rows at `60 / 88 / 116` (was 58 / 82 / 106).
+- Slide 3: studio card `43–87`, era card `91–135` (h=44); thumbs 10 high; the receipt label now clears the era card by ~6 units.
+- Slide 4: emoji/name/description tightened (`48 / 58.5 / 64`), `#1 OBSESSION` at `87.5`, cover `92–125`, titles up to 3 lines, score ends at `137.3`.
+- Slide 5: archetype emoji centred at `y=66`, size `26`, entrance scale clamped to `1.25`; content ends at `150.9`.
+- Slide 6: 3×3 grid and footer unchanged (max bottom `149.8`); `6/6` always shown.
+- `Hype Optimist` / `Picky Critic` score bonuses capped at `1.15` so clear genre taste can still win the archetype.
+- Canvas `glass()` / `pill()` use vertical gradients plus a second inner stroke; CSS `.glass`, `.btn`, `.chip`, `.tp`, `.pl`, `.inp` get stronger borders, backgrounds and inset highlights.
+
+### Export bug
+- `exportVideo()` declared `myVC` with `const` inside `try`, but the `catch` block clears `VC` by comparing it to `myVC`. Any export error therefore threw `ReferenceError: myVC is not defined` instead of showing the fallback modal. `myVC` is now a `let` declared before the `try`; a forced failure now shows the "Video export isn’t available here" modal with no unhandled rejection.
+
+### Verification (headless Chrome 159, CDP)
+- `node --check app.js`, module check on `functions/img.js`, `git diff --check`: pass.
+- 1080×1920 and 720×1280 `fillText()` audit: zero safe-zone violations; min top `22.34`, max bottom `150.97`. The slide 5 emoji is measured under `textBaseline=middle` (the audit's alphabetic math flags it, but its rendered ink is ~52–79).
+- Story DOM at `390×844`, `360×800`, `320×568`: no element rect outside the stage; the only extra `scrollWidth` comes from the decorative `.shine`/`.aura`, clipped by `#sl{overflow:hidden}`.
+- Result screen + live story screenshots reviewed at 390×844.
+- MediaRecorder MP4: slide `9.727s`, reel `30.686s` (the warm-up/tail compensation from the mobile cut-off fix is unchanged).
+- Share mock: reel `LV` attaches `anidna-wrapped.mp4` with the receipt caption; `cachedVideo('reel',0)` reuse keeps `videoReq` unchanged; a slide request does not reuse the reel.
+- Console: no app errors.
