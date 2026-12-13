@@ -835,7 +835,7 @@ function fixWebmDuration(input,duration){
 function showVideoReady(v){
  if(MODAL_URL)URL.revokeObjectURL(MODAL_URL);
   const url=MODAL_URL=URL.createObjectURL(v.blob);v.url=url;LV=v;const f=videoFile(v),can=canShareFiles(f),webm=v.type.toLowerCase().startsWith('video/webm'),mp4=v.type.toLowerCase().startsWith('video/mp4');
-  const note=(mp4?'Ready as MP4 — ready to share on WhatsApp Status & Instagram Stories.':webm?'This browser records WebM. WhatsApp and Instagram may reject WebM — save the file and attach it manually, or share the PNG instead.':can?'The share sheet can attach this video with the receipt caption.':'This browser can’t attach video files to the share sheet. Save the video, then post it manually.')+(mobile?' Long-press the video to save it to your camera roll.':'');
+   const note=(mp4?'Ready as MP4 — ready for WhatsApp Status & Instagram Stories.':webm?'This browser records WebM. WhatsApp and Instagram may reject WebM — save the file and attach it manually, or share the PNG instead.':can?'The share sheet can attach this video with the receipt caption.':'This browser can’t attach video files to the share sheet. Save the video, then post it manually.')+(mobile?' Long-press the video to save it to your camera roll.':'');
   modal(`<p class="font-display text-lg font-bold">Your video is ready</p><video src="${url}" controls playsinline class="mx-auto mt-3 max-h-[52vh] rounded-xl"></video><div class="mt-3 grid gap-2">${can?`<button class="btn btn-p" data-act="vshare">↗ Share Video</button>`:''}<a href="${url}" download="${v.name}" data-act="download-feedback" class="btn ${can?'':'btn-p'} inline-block">⬇ Save video</a><button class="btn" data-act="copycap">📋 Copy caption</button><button class="btn" data-act="shareimg" data-i="${v.i||0}">🖼 Share image instead</button></div><p class="mt-2 text-xs text-white/50">${note}</p>`);
 }
 function showVideoBlocked(v){
@@ -852,6 +852,32 @@ async function shareVideo(){
  }
  showVideoBlocked(v);
 }
+async function renderMp4(cap,c,im,single,idx,dur,per,cancelled){
+ const fps=30,frameDuration=Math.round(1e6/fps),totalFrames=Math.round(dur/1000*fps),configs=[];
+ for(const codec of ['avc1.42001F','avc1.4D001F','avc1.42E01E','avc1.640028'])for(const hardwareAcceleration of ['prefer-hardware','no-preference'])configs.push({codec,width:cap.width,height:cap.height,bitrate:2500000,framerate:fps,hardwareAcceleration,avc:{format:'avc'}});
+ let config=null;
+ for(const candidate of configs){try{const result=await VideoEncoder.isConfigSupported(candidate);if(result.supported){config=result.config||candidate;break}}catch(e){}}
+ if(!config)return null;
+ let encoder=null,muxer=null,encodingError=null;
+ try{
+  muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:cap.width,height:cap.height},fastStart:'in-memory'});
+  encoder=new VideoEncoder({output:(chunk,meta)=>muxer.addVideoChunk(chunk,meta),error:e=>{encodingError=e}});
+  encoder.configure(config);
+  for(let i=0;i<totalFrames;i++){
+   if(cancelled())return null;
+   const elapsed=i/fps*1000,framesPerSlide=per/1000*fps,sl=single?idx:Math.min(LAST,Math.floor(i/framesPerSlide)),progress=single?i/totalFrames:(i%framesPerSlide)/framesPerSlide;
+   drawSlide(c,cap.width,cap.height,sl,progress,im,(elapsed/7000)%1,false,true);
+   const frame=new VideoFrame(cap,{timestamp:Math.round(i*(1e6/fps)),duration:frameDuration});
+   try{encoder.encode(frame,{keyFrame:i%60===0})}finally{frame.close()}
+   if(encodingError)throw encodingError;
+   while(encoder.encodeQueueSize>4){if(cancelled())return null;await new Promise(r=>setTimeout(r,0))}
+   const pct=Math.round((i+1)/totalFrames*100),vp=$('#vp');if(vp)vp.textContent=`Rendering Video… (${pct}%)`;const vb=$('#vb');if(vb)vb.style.width=pct+'%';
+   await new Promise(r=>setTimeout(r,0));
+  }
+  await encoder.flush();if(encodingError)throw encodingError;encoder.close();encoder=null;muxer.finalize();
+  return new Blob([muxer.target.buffer],{type:'video/mp4'});
+ }finally{if(encoder)try{encoder.close()}catch(e){}}
+}
 let wakeLock=null,wakeWanted=false;
 async function lockScreen(){
  wakeWanted=true;
@@ -864,14 +890,24 @@ async function exportVideo(mode,at){
  const low=!!((navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4));
  const W=low?720:1080,H=low?1280:1920,bps=low?2.5e6:3.5e6;
  const cap=document.createElement('canvas');cap.width=W;cap.height=H;
- const canRecord=!!(window.MediaRecorder&&cap.captureStream&&typeof MediaRecorder.isTypeSupported==='function');
- const mt=canRecord?MT.find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}}):null;
- const bad=()=>showMsg('Video export isn’t available here',inApp?'This in-app browser can’t record video. Tap ⋯ → Open in Chrome/Safari, then try again. You can still save any slide as a PNG (hold the image → Save to Photos).':'Your browser couldn’t record the video. Try Chrome, Edge or Safari — or save the slides as PNGs.');
- if(!mt)return bad();
+  const canRecord=!!(window.MediaRecorder&&cap.captureStream&&typeof MediaRecorder.isTypeSupported==='function'),hasWebCodecs=typeof VideoEncoder!=='undefined'&&typeof VideoFrame!=='undefined'&&typeof Mp4Muxer!=='undefined';
+  const mt=canRecord?MT.find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}}):null;
+  const bad=()=>showMsg('Video export isn’t available here',inApp?'This in-app browser can’t record video. Tap ⋯ → Open in Chrome/Safari, then try again. You can still save any slide as a PNG (hold the image → Save to Photos).':'Your browser couldn’t record the video. Try Chrome, Edge or Safari — or save the slides as PNGs.');
+  if(!mt&&!hasWebCodecs)return bad();
   let cancelled=false;const ch=[];let rec=null,raf=0,fallback=0,guard=0,myVC=null;
  try{
   try{await Promise.all([document.fonts.load('700 40px "Space Grotesk"'),document.fonts.load('500 30px Inter')])}catch(e){}
-   const raw=await getImgs(),im=low?smallImgs(raw):raw,c=cap.getContext('2d');drawSlide(c,W,H,single?idx:0,0,im,0,false,true);
+    const raw=await getImgs(),im=low?smallImgs(raw):raw,c=cap.getContext('2d');drawSlide(c,W,H,single?idx:0,0,im,0,false,true);
+    if(hasWebCodecs){
+     modal(`<p id="vp" class="font-semibold">Rendering Video… (0%)</p><div class="mt-3 h-2 overflow-hidden rounded bg-white/10"><div id="vb" class="h-full rounded bg-gradient-to-r from-cyan-400 to-violet-500" style="width:0"></div></div><p class="mt-2 text-xs text-white/40">${W}×${H} · ${single?'9s':'30s'} · keep this tab open while rendering.</p><button class="btn mt-4" data-act="vcancel">Cancel</button>`);
+     myVC=()=>{cancelled=true};VC=myVC;await lockScreen();let mp4=null;
+     try{mp4=await renderMp4(cap,c,im,single,idx,dur,per,()=>cancelled)}catch(e){mp4=null}
+     if(VC===myVC)VC=null;
+     if(cancelled)return;
+     if(mp4&&mp4.size){hideModal();const name=(single?`anidna-slide-${idx+1}`:'anidna-wrapped')+'.mp4';LV={blob:mp4,type:'video/mp4',name,url:null,ver,mode:single?'slide':'reel',idx:single?idx:0,i:single?idx:0};showVideoReady(LV);return}
+     if(!mt)return bad();
+     drawSlide(c,W,H,single?idx:0,0,im,0,false,true);
+    }
    const stream=cap.captureStream(0),track=stream.getVideoTracks()[0],manual=!!(track&&track.requestFrame);
    if(!manual){stream.getTracks().forEach(t=>t.stop());const auto=cap.captureStream(24);rec=new MediaRecorder(auto,{mimeType:mt,videoBitsPerSecond:bps});}
    else rec=new MediaRecorder(stream,{mimeType:mt,videoBitsPerSecond:bps});
