@@ -584,7 +584,7 @@ function fxLayer(c,w,h,p,theme,mode){
 }
 
 /* drawSlide(ctx,w,h,slideIdx,progress 0→1,loadedImages) — all sizes are in % of width */
-function drawSlide(c,w,h,idx,p,im,motion=p,hideBrand=false){
+function drawSlide(c,w,h,idx,p,im,motion=p,hideBrand=false,exportMode=false){
  const s=S,P=s.persona,r=s.rater,u=w/100,theme=idx===3?r:P,[a,b]=theme.aura;
  c.save();c.clearRect(0,0,w,h);c.fillStyle='#09090f';c.fillRect(0,0,w,h);
  const glow=(x,y,rad,col,al)=>{const g=c.createRadialGradient(x*u,y*u,0,x*u,y*u,rad*u);g.addColorStop(0,rg(col,al));g.addColorStop(1,rg(col,0));c.fillStyle=g;c.fillRect(0,0,w,h)};
@@ -620,24 +620,24 @@ function drawSlide(c,w,h,idx,p,im,motion=p,hideBrand=false){
   if(m){const k=Math.max(W/m.width,H/m.height);c.drawImage(m,X+(W-m.width*k)/2,Y+(H-m.height*k)/2,m.width*k,m.height*k)}
   else{const hh=hue(o.id),f=c.createLinearGradient(X,Y,X+W,Y+H);f.addColorStop(0,`hsl(${hh} 70% 38%)`);f.addColorStop(1,`hsl(${(hh+60)%360} 70% 16%)`);c.fillStyle=f;c.fillRect(X,Y,W,H);T(o.title.slice(0,2),x+cw/2,y+ch/2+2,Math.min(cw*.28,8),'rgba(255,255,255,.75)',700,'center')}
   c.restore()};
-  fxLayer(c,w,h,motion,theme,['bg','genres','studio','rating','bold','grid'][idx]||'bg');
+   if(!exportMode)fxLayer(c,w,h,motion,theme,['bg','genres','studio','rating','bold','grid'][idx]||'bg');
   if(!hideBrand){LS(1.3);T('ANIDNA',6,25.4,3.8,gr,700);LS(0)}
  T(`${idx+1}/6`,94,25.4,4,'#8c8ca0',500,'right','Inter');
 
  if(idx===0){
-  const av=s.imp&&s.imp.u&&s.imp.u.avatar&&s.imp.u.avatar.large,dy=av?14:0,up=av?12:0;
-  A(seg(p,0,.12),()=>{lab('YOUR ANIME DNA',38);if(s.imp)fit('@'+s.imp.u.name,50,av?45.5:44.5,4.8,84,'#f1f1f7','center',600);else T('estimated from your picks',50,44.5,4.2,'#6f6f85',400,'center','Inter')});
-  if(av)A(seg(p,.02,.15),()=>{
-   const cx=50*u,cy=56*u,R=8*u,m=im&&im.a;glow(50,56,24,a,.55);
+   const av=s.imp&&s.imp.u&&s.imp.u.avatar&&s.imp.u.avatar.large;
+     A(seg(p,0,.12),()=>{lab('YOUR ANIME DNA',34);if(s.imp)fit('@'+s.imp.u.name,50,42,4.8,84,'#f1f1f7','center',600);else T('estimated from your picks',50,42,4.2,'#6f6f85',400,'center','Inter');if(s.imp&&s.imp.u&&s.imp.u.name&&s.imp.u.name.length>28)T('AniList account',50,47,3.4,'#8c8ca0',400,'center','Inter')});
+   if(av)A(seg(p,.02,.15),()=>{
+      const cx=50*u,cy=56*u,R=8*u,m=im&&im.a;glow(50,56,24,a,.55);
    c.save();c.beginPath();c.arc(cx,cy,R,0,7);c.clip();
    if(m){const k=Math.max(2*R/m.width,2*R/m.height);c.drawImage(m,cx-m.width*k/2,cy-m.height*k/2,m.width*k,m.height*k)}
-   else{const f=c.createLinearGradient(cx-R,cy-R,cx+R,cy+R);f.addColorStop(0,a);f.addColorStop(1,b);c.fillStyle=f;c.fillRect(cx-R,cy-R,2*R,2*R);T((s.imp.u.name||'?').slice(0,1).toUpperCase(),50,59.2,9,'#09090f',700,'center')}
-   c.restore();const rg2=c.createLinearGradient(cx-R,cy-R,cx+R,cy+R);rg2.addColorStop(0,a);rg2.addColorStop(1,b);
+      else{const f=c.createLinearGradient(cx-R,cy-R,cx+R,cy+R);f.addColorStop(0,a);f.addColorStop(1,b);c.fillStyle=f;c.fillRect(cx-R,cy-R,2*R,2*R);T((s.imp.u.name||'?').slice(0,1).toUpperCase(),50,59.2,9,'#09090f',700,'center')}
+    c.restore();const rg2=c.createLinearGradient(cx-R,cy-R,cx+R,cy+R);rg2.addColorStop(0,a);rg2.addColorStop(1,b);
    c.beginPath();c.arc(cx,cy,R,0,7);c.strokeStyle=rg2;c.lineWidth=u*.7;c.stroke()});
-  A(seg(p,.04,.22),()=>{fit(Math.round(s.shows*seg(p,.04,.3)).toLocaleString('en-US'),50,78+dy,30,84,gr,'center',700,s.shows.toLocaleString('en-US'));T('shows watched',50,88+dy,6.2,'#f1f1f7',500,'center')});
-  A(seg(p,.1,.26),()=>{const e=seg(p,.1,.32);[[27,s.eps,'EPISODES'],[73,Math.round(s.mins/60),'HOURS']].forEach(([x,v,l])=>{fit(Math.round(v*e).toLocaleString('en-US'),x,112+dy-up,12,40,'#fff','center',700,v.toLocaleString('en-US'));T(l,x,119.5+dy-up,4.8,'#8c8ca0',500,'center','Inter')})});
-  A(seg(p,.18,.3),()=>{pillC(`${days(s.mins*seg(p,.1,.32))} days of your life`,130+dy-up,5.2)});
-  A(seg(p,.26,.35),()=>receipt(150));
+     A(seg(p,.04,.22),()=>{const count=Math.round(s.shows*seg(p,.04,.3)).toLocaleString('en-US'),ref=s.shows.toLocaleString('en-US');let z=22;F(700,z);while(c.measureText(ref).width>84*u&&z>3){z-=.5;F(700,z)}const cm=c.measureText(ref),countY=Math.max(86,69+(cm.actualBoundingBoxAscent||cm.fontBoundingBoxAscent||0)/u);T(count,50,countY,z,gr,700,'center');F(500,6.2);const sm=c.measureText('shows watched'),showY=Math.max(95,countY+(cm.actualBoundingBoxDescent||cm.fontBoundingBoxDescent||0)/u+1+(sm.actualBoundingBoxAscent||sm.fontBoundingBoxAscent||0)/u);T('shows watched',50,showY,6.2,'#f1f1f7',500,'center')});
+     A(seg(p,.1,.26),()=>{const e=seg(p,.1,.32);[[27,s.eps,'EPISODES'],[73,Math.round(s.mins/60),'HOURS']].forEach(([x,v,l])=>{fit(Math.round(v*e).toLocaleString('en-US'),x,110,12,40,'#fff','center',700,v.toLocaleString('en-US'));T(l,x,117,4.8,'#8c8ca0',500,'center','Inter')})});
+     A(seg(p,.18,.3),()=>{pillC(`${days(s.mins*seg(p,.1,.32))} days of your life`,128.5,4.2)});
+      A(seg(p,.26,.35),()=>receipt(148));
  }
  if(idx===1){
   A(seg(p,0,.12),()=>lab('TOP GENRES',38));
@@ -653,43 +653,44 @@ function drawSlide(c,w,h,idx,p,im,motion=p,hideBrand=false){
   A(seg(p,.26,.35),()=>receipt(150));
  }
   if(idx===3){
-   const o=s.picks[0],x=37,y=84,pw=26,ph=39;
-  A(seg(p,0,.1),()=>lab('RATING PERSONALITY',37));
+       const o=s.picks[0],x=37,y=86,pw=26,ph=28;
+     A(seg(p,0,.1),()=>lab('RATING PERSONALITY',33));
   A(seg(p,.03,.18),()=>{
    const ent=fxEntrance(r.fx,p);
-   c.save();c.translate((50+ent.dx)*u,(44+ent.dy)*u);c.rotate(ent.rot);const sc=Math.max(.001,Math.min(1.3,ent.sc));c.scale(sc,sc);F(400,10,'Inter');c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText(r.e,0,0);c.restore();
-   if(r.motif==='target'){const k=seg(p,.08,.4),rad=(13+Math.sin(p*Math.PI*6)*1.2)*k;c.save();c.globalAlpha=k;c.strokeStyle=rg(a,.55);c.lineWidth=u*.38;c.setLineDash([2.2*u,2.8*u]);c.beginPath();c.arc(50*u,46*u,rad*u,0,7);c.stroke();c.setLineDash([]);c.restore()}
-       fit(r.n,50,58.5,9.2,84,gr,'center');F(400,4.8,'Inter');let dl=wrap(c,r.d,84*u);if(dl.length>2){dl=dl.slice(0,2);dl[1]=dl[1].replace(/\s+\S*$/,'')+'…'}dl.forEach((l,i)=>T(l,50,64+i*4.8,4.8,'#c0c0d2',400,'center','Inter'))});
-    A(seg(p,.12,.2),()=>lab('#1 OBSESSION',80));
+    c.save();c.translate((50+ent.dx)*u,(44+ent.dy)*u);c.rotate(ent.rot);const sc=Math.max(.001,Math.min(1.3,ent.sc));c.scale(sc,sc);F(400,10,'Inter');c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText(r.e,0,0);c.restore();
+      if(r.motif==='target'){const k=seg(p,.08,.4),rad=(13+Math.sin(p*Math.PI*6)*1.2)*k;c.save();c.globalAlpha=k;c.strokeStyle=rg(a,.55);c.lineWidth=u*.38;c.setLineDash([2.2*u,2.8*u]);c.beginPath();c.arc(50*u,44*u,rad*u,0,7);c.stroke();c.setLineDash([]);c.restore()}
+           fit(r.n,50,58,9.2,84,gr,'center');const insight=r.d.replace('/100','').replace(' land ',' are ').replace(/\.$/,'');fit(insight,50,67,4.5,92,'#c0c0d2','center',400)});
+       A(seg(p,.12,.2),()=>lab('#1 OBSESSION',81));
     A(seg(p,.2,.32),()=>{glow(50,y+ph/2,40,a,.55);cover(o,im&&im[0],x,y,pw,ph);
    c.save();rr(x,y,pw,ph,1.5);c.clip();const sx=(x-20+(pw+40)*seg(p,.24,.35))*u,g=c.createLinearGradient(sx,0,sx+16*u,0);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,'rgba(255,255,255,.4)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,w,h);c.restore();
    rr(x,y,pw,ph,1.5);c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=u*.5;c.stroke();
-   F(700,6.2);const nl=wrap(c,o.title,80*u).slice(0,2);nl.forEach((l,i)=>T(l,50,y+ph+5+i*5.5,6.2,'#fff',700,'center'));T(`★ ${score10(o)} / 10`,50,y+ph+5+(nl.length-1)*5.5+5,5.8,a,700,'center','Inter')});
-   A(seg(p,.26,.35),()=>receipt(150));
+      F(700,6.2);const nl=wrap(c,o.title,80*u);if(nl.length>2){nl.length=2;nl[1]=nl[1].replace(/\s+\S*$/,'')+'…'}nl.forEach((l,i)=>T(l,50,121+i*5.5,6.2,'#fff',700,'center'));const starY=Math.max(134,121+(nl.length-1)*5.5+8.5);T(`★ ${score10(o)} / 10`,50,starY,5.8,a,700,'center','Inter')});
+      A(seg(p,.26,.35),()=>receipt(148));
  }
   if(idx===4){
   c.save();c.globalAlpha=seg(p,0,.2);const g=c.createRadialGradient(50*u,80*u,0,50*u,80*u,(48+3*Math.sin(Math.min(p,.35)*9))*u);g.addColorStop(0,rg(a,.55));g.addColorStop(.6,rg(b,.22));g.addColorStop(1,rg(b,0));c.fillStyle=g;c.fillRect(0,0,w,h);c.restore();
-   A(seg(p,0,.1),()=>lab('YOUR ARCHETYPE',38));
-   fxLayer(c,w,h,motion,P,'bold');
+     A(seg(p,0,.1),()=>lab('YOUR ARCHETYPE',34));
+    if(!exportMode)fxLayer(c,w,h,motion,P,'bold');
    const ent=fxEntrance(P.fx,p);
-  c.save();c.translate((50+ent.dx)*u,(66+ent.dy)*u);c.rotate(ent.rot);const sc=Math.max(.001,Math.min(1.25,ent.sc));c.scale(sc,sc);F(400,26,'Inter');c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText(P.e,0,0);c.restore();
-  A(seg(p,.18,.32),()=>{F(700,11);const nl=wrap(c,P.name,84*u);nl.forEach((l,i)=>T(l,50,95+i*12,11,gr,700,'center'));
-   const y=95+(nl.length-1)*12+9;F(400,5.4,'Inter');let dl=wrap(c,P.base||P.d,76*u);
-   if(dl.length>3){dl=dl.slice(0,3);dl[2]=dl[2].replace(/\s+\S*$/,'')+'…'}
-   dl.forEach((l,i)=>T(l,50,y+i*5.7,5.4,'#c4c4d4',400,'center','Inter'));
-   pillC(`Secondary: ${s.sub.e} ${s.sub.name}`,y+(dl.length-1)*5.7+3,4.3)});
-  A(seg(p,.26,.35),()=>receipt(150));
+    c.save();c.translate((50+ent.dx)*u,(54+ent.dy)*u);c.rotate(ent.rot);const sc=Math.max(.001,Math.min(1.25,ent.sc));c.scale(sc,sc);F(400,26,'Inter');c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText(P.e,0,0);c.restore();
+    A(seg(p,.18,.32),()=>{F(700,11);const nl=wrap(c,P.name,84*u),titleY=75,titleLine=12;nl.forEach((l,i)=>T(l,50,titleY+i*titleLine,11,gr,700,'center'));
+     const tm=c.measureText(nl[nl.length-1]||' '),titleBottom=titleY+(nl.length-1)*titleLine+(tm.actualBoundingBoxDescent||tm.fontBoundingBoxDescent||0)/u;F(400,5.4,'Inter');let dl=wrap(c,P.base||P.d,88*u);
+    if(dl.length>3){dl=dl.slice(0,3);dl[2]=dl[2].replace(/\s+\S*$/,'')+'…'}
+     const dm=c.measureText(dl[0]||' '),descAscent=(dm.actualBoundingBoxAscent||dm.fontBoundingBoxAscent||0)/u,descDescent=(dm.actualBoundingBoxDescent||dm.fontBoundingBoxDescent||0)/u,descLine=Math.max(5.7,descAscent+descDescent+.5),descY=titleBottom+2+descAscent,descRows=dl.length;dl.forEach((l,i)=>T(l,50,descY+i*descLine,5.4,'#c4c4d4',400,'center','Inter'));
+     const lastDesc=c.measureText(dl[dl.length-1]||' '),descBottom=descY+(dl.length-1)*descLine+(lastDesc.actualBoundingBoxDescent||lastDesc.fontBoundingBoxDescent||0)/u,pillY=Math.max(120,descBottom+3);
+     pillC(`Secondary: ${s.sub.e} ${s.sub.name}`,Math.max(pillY,112+descRows*2.2),4.3)});
+    A(seg(p,.26,.35),()=>receipt(146));
  }
  if(idx===5){
   let pb=0;
   A(seg(p,0,.15),()=>{
    if(s.imp&&s.imp.u){
-     const cx=7.4,cy=29,R=2.8,nm='@'+s.imp.u.name;
+      const cx=7.4,cy=32,R=2.8,nm='@'+s.imp.u.name;
     c.save();c.beginPath();c.arc(cx*u,cy*u,R*u,0,7);c.clip();
     if(im&&im.a){const k=Math.max(2*R*u/im.a.width,2*R*u/im.a.height);c.drawImage(im.a,cx*u-im.a.width*k/2,cy*u-im.a.height*k/2,im.a.width*k,im.a.height*k)}
     else{const f=c.createLinearGradient((cx-R)*u,(cy-R)*u,(cx+R)*u,(cy+R)*u);f.addColorStop(0,a);f.addColorStop(1,b);c.fillStyle=f;c.fillRect((cx-R)*u,(cy-R)*u,2*R*u,2*R*u);F(700,3,'Inter');c.fillStyle='#09090f';c.textAlign='center';c.textBaseline='middle';c.fillText((s.imp.u.name||'?').slice(0,1).toUpperCase(),cx*u,cy*u+.2*u);c.textBaseline='alphabetic'}
     c.restore();c.beginPath();c.arc(cx*u,cy*u,R*u,0,7);c.strokeStyle=rg(a,.85);c.lineWidth=u*.3;c.stroke();
-     T(nm,11.2,30.3,3.5,'#e6e6f0',600);
+      T(nm,11.2,33.3,3.5,'#e6e6f0',600);
    }
     T(P.e,94,40.5,8,'#fff',400,'right','Inter');F(700,8);const nl=wrap(c,P.name,88*u);nl.forEach((l,i)=>T(l,6,45+i*9,8,gr,700));
     let y=45+(nl.length-1)*9;
@@ -698,11 +699,11 @@ function drawSlide(c,w,h,idx,p,im,motion=p,hideBrand=false){
    const core2=s.top.map(t=>t.g).slice(0,2).join(' + ');
      tx(`${core2} core · ${r.n}`,4.1,'#a8a8bc',6.5,5);
     let px=0,py=y+6;
-   [['clock',`${hrs(s.mins)}h`],['film',s.studio],['cal',s.era?s.era.dec:'—']].forEach(([kind,t])=>{const ww=pillW(t);if(px+ww>88){px=0;py+=8.2}pillI(kind,t,6+px,py);px+=ww+1.8});
-   pb=py+8});
-  const n=s.picks.length,cols=3,rows=Math.ceil(n/cols),top=pb+3,room=142-top,
-   ch=Math.min(34,Math.max(6,(room-2*(rows-1))/rows)),cw=ch*2/3,gy=top+(room-(rows*ch+2*(rows-1)))/2;
-  s.picks.forEach((o,i)=>{const row=Math.floor(i/cols),rc=Math.min(cols,n-row*cols),x=6+(88-(rc*cw+2*(rc-1)))/2+(i%cols)*(cw+2),y=gy+row*(ch+2),k=seg(p,.03+i*.015,.15+i*.015);cover(o,im&&im[i],x,y,cw,ch,k);
+    [['clock',`${hrs(s.mins)}h`],['film',s.studio],['cal',s.era?s.era.dec:'—']].forEach(([kind,t])=>{const ww=pillW(t);if(px+ww>88){px=0;py+=7}pillI(kind,t,6+px,py);px+=ww+1.8});
+    pb=py+7});
+  const n=s.picks.length,cols=3,rows=Math.ceil(n/cols),top=pb+3,room=142-top,gridW=74,
+    ch=Math.min(34,Math.max(6,(room-2*(rows-1))/rows),(gridW-4)*5/12),cw=ch*4/5,gy=top+(room-(rows*ch+2*(rows-1)))/2;
+   s.picks.forEach((o,i)=>{const row=Math.floor(i/cols),rc=Math.min(cols,n-row*cols),x=13+(rc===1?(gridW-cw)/2:(i%cols)*(gridW-cw)/(rc-1)),y=gy+row*(ch+2),k=seg(p,.03+i*.015,.15+i*.015);cover(o,im&&im[i],x,y,cw,ch,k);
    if(!i){c.save();c.globalAlpha=k;rr(x,y,cw,ch,1.5);c.strokeStyle='#fbbf24';c.lineWidth=u*.5;c.stroke();const gg=c.createLinearGradient((x+1)*u,0,(x+7.4)*u,0);gg.addColorStop(0,'#fde047');gg.addColorStop(1,'#f59e0b');rr(x+1,y+1,7.2,4.8,2.4);c.fillStyle=gg;c.fill();T('#1',x+4.6,y+4.5,3.2,'#422006',700,'center');c.restore()}});
   A(seg(p,.22,.35),()=>{T(`${s.est?'~':''}${s.shows.toLocaleString('en-US')} shows · ${s.est?'~':''}${s.eps.toLocaleString('en-US')} eps`,6,149,4.2,'#a1a1b5',400,'left','Inter');c.globalAlpha*=.6;T('anidna.pages.dev',94,149,4.2,'#a1a1b5',400,'right','Inter')});
  }
@@ -737,14 +738,16 @@ function showSave(cv,i,note){
   modal(`<p class="font-display text-lg font-bold">Save Slide ${i+1}</p>${note?`<p class="mt-1 text-xs text-cyan-300">${note}</p>`:''}<img src="${url}" alt="AniDNA slide ${i+1}" class="mx-auto mt-3 max-h-[60vh] rounded-xl"><p class="mt-3 text-sm text-white/75">Long-press (hold) the image → <b>Save to Photos</b></p><a href="${url}" download="anidna-slide-${i+1}.png" data-act="download-feedback" class="btn mt-3 inline-block">Try direct download</a>`);
 }
 async function saveBlob(blob,name){
-  try{if(window.claude&&claude.use){const d=await claude.use('downloads');if(d){await d.save({filename:name,data:blob});toast('Saved to Downloads');return}}}catch(e){if(e&&e.code==='declined')return}
-  const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);toast('Saved to Downloads');
+  try{if(window.claude&&claude.use){const d=await claude.use('downloads');if(d){await d.save({filename:name,data:blob});toast('Saved to Downloads');return}}}catch(e){}
+  let url;
+  try{url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);toast('Download started. If it doesn’t appear, try Save again.');}
+  catch(e){if(url)URL.revokeObjectURL(url);throw e}
 }
 async function saveSlide(i){
  toast('Rendering slide…');let cv;
  try{cv=await slideCanvas(i)}catch(e){return showMsg('Couldn’t render the slide','Please try again.')}
  if(inApp||mobile)return showSave(cv,i);
- try{await saveBlob(await toBlob(cv),`anidna-slide-${i+1}.png`)}catch(e){showSave(cv,i)}
+  try{const blob=await toBlob(cv);if(!blob)throw new Error('PNG encoding failed');await saveBlob(blob,`anidna-slide-${i+1}.png`)}catch(e){showSave(cv,i,'Direct download failed — use the image below to save it.')}
 }
 const shareText=()=>{const rc=S.receipts&&S.receipts[1];return `I’m a ${S.persona.name} ${S.persona.e} (+ ${S.sub.name}) — ${S.rater.n}, top genres: ${S.top.map(t=>t.g).join(', ')}.${rc?`\n\n🧾 ${rc.text}`:''}\n\nFind your Anime DNA with AniDNA!`};
 const slideKey=i=>slideVer+':'+i;
@@ -782,11 +785,11 @@ function sharePreview(blob,i){
 }
 function showShareFallback(blob,i){
  const img=sharePreview(blob,i);
- modal(`<p class="font-display text-lg font-bold">Share Slide ${i+1}</p>${img}<p class="mt-3 text-sm text-white/70">This browser can’t open the share sheet. Copy the caption, then attach the image in WhatsApp or Instagram.</p><div class="mt-3 grid gap-2"><button class="btn btn-p" data-act="copycap">📋 Copy caption</button><a class="btn inline-block" href="${MODAL_URL}" download="anidna-slide-${i+1}.png">⬇ Save PNG</a></div>`);
+  modal(`<p class="font-display text-lg font-bold">Share Slide ${i+1}</p>${img}<p class="mt-3 text-sm text-white/70">This browser can’t open the share sheet. Copy the caption, then attach the image in WhatsApp or Instagram.</p><div class="mt-3 grid gap-2"><button class="btn btn-p" data-act="copycap">📋 Copy caption</button><a class="btn inline-block" href="${MODAL_URL}" download="anidna-slide-${i+1}.png" data-act="download-feedback">⬇ Save PNG</a></div>`);
 }
 function showShareReady(blob,i){
  const img=sharePreview(blob,i);
- modal(`<p class="font-display text-lg font-bold">Slide ${i+1} is ready</p>${img}<div class="mt-3 grid gap-2"><button class="btn btn-p" data-act="doshare" data-i="${i}">↗ Share now</button><button class="btn" data-act="copycap">📋 Copy caption</button><a class="btn inline-block" href="${MODAL_URL}" download="anidna-slide-${i+1}.png">⬇ Save PNG</a></div><p class="mt-2 text-xs text-white/50">WhatsApp, Instagram and other apps appear in your device’s share sheet.</p>`);
+  modal(`<p class="font-display text-lg font-bold">Slide ${i+1} is ready</p>${img}<div class="mt-3 grid gap-2"><button class="btn btn-p" data-act="doshare" data-i="${i}">↗ Share now</button><button class="btn" data-act="copycap">📋 Copy caption</button><a class="btn inline-block" href="${MODAL_URL}" download="anidna-slide-${i+1}.png" data-act="download-feedback">⬇ Save PNG</a></div><p class="mt-2 text-xs text-white/50">WhatsApp, Instagram and other apps appear in your device’s share sheet.</p>`);
 }
 /* Called synchronously from the tap so the Web Share sheet opens before the gesture expires. */
 function doShare(blob,i){
@@ -857,48 +860,45 @@ async function exportVideo(mode,at){
  const mt=canRecord?MT.find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}}):null;
  const bad=()=>showMsg('Video export isn’t available here',inApp?'This in-app browser can’t record video. Tap ⋯ → Open in Chrome/Safari, then try again. You can still save any slide as a PNG (hold the image → Save to Photos).':'Your browser couldn’t record the video. Try Chrome, Edge or Safari — or save the slides as PNGs.');
  if(!mt)return bad();
- let cancelled=false;const ch=[];let rec=null,raf=0,fallback=0,guard=0,myVC=null;
+  let cancelled=false;const ch=[];let rec=null,raf=0,fallback=0,guard=0,myVC=null;
  try{
   try{await Promise.all([document.fonts.load('700 40px "Space Grotesk"'),document.fonts.load('500 30px Inter')])}catch(e){}
-  const raw=await getImgs(),im=low?smallImgs(raw):raw,c=cap.getContext('2d');drawSlide(c,W,H,idx,0,im);
-  rec=new MediaRecorder(cap.captureStream(24),{mimeType:mt,videoBitsPerSecond:bps});
+   const raw=await getImgs(),im=low?smallImgs(raw):raw,c=cap.getContext('2d');drawSlide(c,W,H,single?idx:0,0,im,0,false,true);
+   const stream=cap.captureStream(0),track=stream.getVideoTracks()[0],manual=!!(track&&track.requestFrame);
+   if(!manual){stream.getTracks().forEach(t=>t.stop());const auto=cap.captureStream(24);rec=new MediaRecorder(auto,{mimeType:mt,videoBitsPerSecond:bps});}
+   else rec=new MediaRecorder(stream,{mimeType:mt,videoBitsPerSecond:bps});
   rec.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
   const stopped=new Promise((res,rej)=>{rec.onstop=res;rec.onerror=()=>rej(new Error('rec'))});
   modal(`<p id="vp" class="font-semibold">${single?`Rendering Slide ${idx+1} Video… (0%)`:'Rendering Full Reel… Slide 1/6 (0%)'}</p><div class="mt-3 h-2 overflow-hidden rounded bg-white/10"><div id="vb" class="h-full rounded bg-gradient-to-r from-cyan-400 to-violet-500" style="width:0"></div></div><p class="mt-2 text-xs text-white/40">${W}×${H} · ${single?'9s':'30s'} · keep this tab open while rendering.</p><button class="btn mt-4" data-act="vcancel">Cancel</button>`);
   myVC=()=>{cancelled=true;if(raf)cancelAnimationFrame(raf);raf=0;if(fallback)clearInterval(fallback);fallback=0;if(guard)clearTimeout(guard);guard=0;try{if(rec&&rec.state!=='inactive')rec.stop()}catch(e){}};
   VC=myVC;
   await lockScreen();
-  /* MediaRecorder drops the first ~200ms while it spins up and can clip the tail. Capture a short p=0
-     warm-up, then hold the final p=1 frame before stopping so the encoded file reaches the target length. */
-  const warm=200,tail=450;
-  rec.start(250);
-  const t0=performance.now()+warm;
-  let last=0,tailAt=0;
-  const draw=()=>{
-   const now=performance.now(),e=now-t0,live=e>=0;
-   const sl=single?idx:(live?Math.min(LAST,Math.floor(Math.min(e,dur-1)/per)):0);
-   const pp=!live?0:(e>=dur?1:(e%per)/per);
-   const pct=!live?0:Math.round(Math.min(e,dur)/dur*100);
-    try{drawSlide(c,W,H,sl,pp,im,((e<0?0:e)/7000)%1)}catch(x){}
-   const vp=$('#vp');if(vp){vp.textContent=single?`Rendering Slide ${idx+1} Video… (${pct}%)`:`Rendering Full Reel… Slide ${sl+1}/6 (${pct}%)`;const vb=$('#vb');if(vb)vb.style.width=pct+'%'}
-   if(e>=dur){
-    if(!tailAt)tailAt=now;
-    if(now-tailAt>=tail){
-     if(fallback)clearInterval(fallback);fallback=0;
-     try{if(rec.requestData)rec.requestData()}catch(x){}
-     try{if(rec.state!=='inactive')rec.stop()}catch(x){}
-     return false;
+   /* Advance one exact virtual frame per draw; slow devices may take longer, but never jump over entrances. */
+   const fps=24,framesPerSlide=per/1000*fps,totalFrames=dur/1000*fps,tail=450;
+   rec.start(250);
+   let lastDraw=0,frame=0,tailAt=0;
+   const capture=()=>{if(manual)track.requestFrame()};
+   const draw=()=>{
+    const now=performance.now();
+    if(frame>=totalFrames){
+     if(!tailAt){const sl=single?idx:LAST;drawSlide(c,W,H,sl,1,im,((totalFrames/fps)/7)%1,false,true);capture();tailAt=now}
+     if(now-tailAt>=tail){try{if(rec.requestData)rec.requestData()}catch(x){}try{if(rec.state!=='inactive')rec.stop()}catch(x){}return false}
+     return true;
     }
-   }
-   return true;
-  };
-  const loop=()=>{if(cancelled)return;const now=performance.now();if(now-last>=33){last=now;if(!draw())return}raf=requestAnimationFrame(loop)};
-  raf=requestAnimationFrame(loop);
-  /* Timer fallback keeps the canvas/recorder moving if rAF stalls (background tab or heavily throttled phone). */
-  fallback=setInterval(()=>{if(cancelled)return;const now=performance.now();if(now-last>=250){last=now;if(!draw()){clearInterval(fallback);fallback=0}}},250);
+    const n=frame++,e=n/fps*1000,sl=single?idx:Math.min(LAST,Math.floor(n/framesPerSlide));
+    const pp=single?n/totalFrames:(n%framesPerSlide)/framesPerSlide;
+    const pct=Math.round(e/dur*100);
+    drawSlide(c,W,H,sl,pp,im,(e/7000)%1,false,true);capture();
+    const vp=$('#vp');if(vp){vp.textContent=single?`Rendering Slide ${idx+1} Video… (${pct}%)`:`Rendering Full Reel… Slide ${sl+1}/6 (${pct}%)`;const vb=$('#vb');if(vb)vb.style.width=pct+'%'}
+    return true;
+   };
+   const loop=()=>{if(cancelled)return;const now=performance.now();if(now-lastDraw>=1000/fps){lastDraw=now;if(!draw())return}raf=requestAnimationFrame(loop)};
+   raf=requestAnimationFrame(loop);
+   /* Fallback also advances one frame at a time; it cannot skip animation progress. */
+   fallback=setInterval(()=>{if(cancelled)return;const now=performance.now();if(now-lastDraw>=1000/fps){lastDraw=now;if(!draw()){clearInterval(fallback);fallback=0}}},100);
   /* Watchdog: never leave the progress modal stuck forever. */
-  guard=setTimeout(()=>{if(!cancelled&&rec&&rec.state!=='inactive'){try{rec.stop()}catch(e){}}},dur+warm+tail+10000);
-  await Promise.race([stopped,new Promise(r=>setTimeout(r,dur+warm+tail+15000))]);
+   guard=setTimeout(()=>{if(!cancelled&&rec&&rec.state!=='inactive'){try{rec.stop()}catch(e){}}},dur*3+tail+10000);
+   await Promise.race([stopped,new Promise(r=>setTimeout(r,dur*3+tail+15000))]);
   if(VC===myVC)VC=null;
   if(fallback)clearInterval(fallback);fallback=0;
   if(guard)clearTimeout(guard);guard=0;
@@ -994,12 +994,19 @@ $('#mp').onclick=e=>{
 /* ---------- wiring ---------- */
 let tt;function toast(m,ms=2600){const t=$('#toast');t.textContent=m;t.classList.remove('hidden');clearTimeout(tt);tt=setTimeout(()=>t.classList.add('hidden'),ms)}
 const open=()=>!$('#story').classList.contains('hidden'),cur=()=>open()?si:sel,pauseIf=()=>{if(open()){paused=true;$('#pz').textContent='▶'}};
+async function copyCaption(){
+ try{
+  if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(shareText());toast('Caption copied');return}
+  const t=document.createElement('textarea');t.value=shareText();t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();const ok=document.execCommand('copy');t.remove();
+  if(ok)toast('Caption copied');else toast('Couldn’t copy caption. Select and copy it manually.');
+ }catch(e){toast('Couldn’t copy caption. Select and copy it manually.')}
+}
 document.addEventListener('click',e=>{
  const a=e.target.closest('[data-act]');if(!a||a.disabled)return;
  ({play,save:()=>{pauseIf();saveSlide(cur())},share:()=>{pauseIf();shareMenu(cur())},shareimg:el=>{const n=+el.dataset.i,i=Number.isInteger(n)?n:cur();hideModal();shareSlide(i)},vshare:shareVideo,videoslide:el=>{const n=+el.dataset.i;pauseIf();openVideo('slide',Number.isInteger(n)?n:cur())},videoreel:()=>{pauseIf();openVideo('reel')},vslide:()=>{pauseIf();openVideo('slide',cur())},vreel:()=>{pauseIf();openVideo('reel')},mclose:hideModal,vcancel:hideModal,bclose:()=>$('#inapp').classList.add('hidden'),close:closeStory,
   prev:()=>go(si-1),next:()=>si<LAST&&go(si+1),
   doshare:el=>{const i=+el.dataset.i,b=SLIDE_BLOBS.get(slideKey(i));if(b)doShare(b,i);else{hideModal();shareSlide(i)}},
-   copycap:()=>{navigator.clipboard.writeText(shareText()).then(()=>toast('Caption copied')).catch(()=>toast('Couldn’t copy caption'))},'download-feedback':el=>{toast('Saved to Downloads');el.removeAttribute('data-act')},
+    copycap:copyCaption,'download-feedback':el=>{toast('Download started. If it doesn’t appear, try again.');el.removeAttribute('data-act')},
   pause:()=>{paused=!paused;$('#pz').textContent=paused?'▶':'❚❚'}})[a.dataset.act](a);
 });
 document.addEventListener('keydown',e=>{if($('#story').classList.contains('hidden'))return;
