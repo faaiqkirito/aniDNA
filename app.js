@@ -819,20 +819,28 @@ function shareSlide(i){
 }
 
 /* ---------- video export (requestAnimationFrame): one slide = 9s, full reel = 30s (5s/slide) ---------- */
-const MT=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm'];
+const MT=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
 const small=m=>{if(!m)return null;const k=document.createElement('canvas');k.width=180;k.height=260;const q=k.getContext('2d'),f=Math.max(180/m.width,260/m.height);q.drawImage(m,(180-m.width*f)/2,(260-m.height*f)/2,m.width*f,m.height*f);return k};
 const smallImgs=im=>{const r=im.map(small);r.s=(im.s||[]).map(small);r.e=(im.e||[]).map(small);r.a=im.a;return r};
 let LV=null,videoReq=0;
 const videoFile=v=>{try{return new File([v.blob],v.name,{type:v.type})}catch(e){return null}};
+function fixWebmDuration(input,duration){
+ const src=new Uint8Array(input),readId=p=>{let n=1;while(n<=4&&!(src[p]&(0x80>>(n-1))))n++;if(n>4)throw Error('EBML id');let v=0;for(let i=0;i<n;i++)v=v*256+src[p+i];return{n,v}},readSize=p=>{let n=1;while(n<=8&&!(src[p]&(0x80>>(n-1))))n++;if(n>8)throw Error('EBML size');let v=src[p]&((1<<(8-n))-1),unknown=(v===(1<<(8-n))-1);for(let i=1;i<n;i++){v=v*256+src[p+i];if(src[p+i]!==255)unknown=false}return{n,v,unknown}},sizeBytes=(v,n)=>{if(!n){n=1;while(v>=2**(7*n)-1)n++}if(n>8)throw Error('EBML size');const a=new Uint8Array(n);let x=v;for(let i=n-1;i>=0;i--){a[i]=x&255;x=Math.floor(x/256)}a[0]|=1<<(8-n);return a},join=parts=>{const out=new Uint8Array(parts.reduce((n,a)=>n+a.length,0));let p=0;for(const a of parts){out.set(a,p);p+=a.length}return out},element=(id,payload)=>join([id,sizeBytes(payload.length),payload]);
+ let p=0,seg=null;while(p<src.length){const id=readId(p),s=readSize(p+id.n),start=p+id.n+s.n,end=s.unknown?src.length:start+s.v;if(id.v===0x18538067){seg={p,id,s,start,end};break}if(end<=p||end>src.length)break;p=end}if(!seg)return input;
+ let info=null;p=seg.start;while(p<seg.end){const id=readId(p),s=readSize(p+id.n),start=p+id.n+s.n,end=s.unknown?seg.end:start+s.v;if(id.v===0x1549A966){info={p,id,s,start,end};break}if(end<=p||end>seg.end)break;p=end}if(!info)return input;
+ const children=[];let found=false;p=info.start;while(p<info.end){const id=readId(p),s=readSize(p+id.n),start=p+id.n+s.n,end=s.unknown?info.end:start+s.v;if(end<=p||end>info.end)throw Error('EBML element');if(id.v===0x4489){const n=s.v===4?4:8,a=new Uint8Array(n),d=new DataView(a.buffer);n===4?d.setFloat32(0,duration):d.setFloat64(0,duration);children.push(element(src.slice(p,p+id.n),a));found=true}else children.push(src.slice(p,end));p=end}
+ if(!found){const a=new Uint8Array(8);new DataView(a.buffer).setFloat64(0,duration);children.push(element(new Uint8Array([0x44,0x89]),a))}
+ const infoBytes=element(src.slice(info.p,info.p+info.id.n),join(children)),payload=join([src.slice(seg.start,info.p),infoBytes,src.slice(info.end,seg.end)]),segSize=seg.s.unknown?src.slice(seg.p+seg.id.n,seg.start):sizeBytes(payload.length,seg.s.n),updated=join([src.slice(0,seg.p),src.slice(seg.p,seg.p+seg.id.n),segSize,payload,src.slice(seg.end)]);return updated;
+}
 function showVideoReady(v){
  if(MODAL_URL)URL.revokeObjectURL(MODAL_URL);
- const url=MODAL_URL=URL.createObjectURL(v.blob);v.url=url;LV=v;const f=videoFile(v),can=canShareFiles(f),webm=v.type==='video/webm';
- const note=(webm?'This browser records WebM. WhatsApp and Instagram may reject WebM — save the file and attach it manually, or share the PNG instead.':can?'The share sheet can attach this video with the receipt caption.':'This browser can’t attach video files to the share sheet. Save the video, then post it manually.')+(mobile?' Long-press the video to save it to your camera roll.':'');
+  const url=MODAL_URL=URL.createObjectURL(v.blob);v.url=url;LV=v;const f=videoFile(v),can=canShareFiles(f),webm=v.type.toLowerCase().startsWith('video/webm'),mp4=v.type.toLowerCase().startsWith('video/mp4');
+  const note=(mp4?'Ready as MP4 — ready to share on WhatsApp Status & Instagram Stories.':webm?'This browser records WebM. WhatsApp and Instagram may reject WebM — save the file and attach it manually, or share the PNG instead.':can?'The share sheet can attach this video with the receipt caption.':'This browser can’t attach video files to the share sheet. Save the video, then post it manually.')+(mobile?' Long-press the video to save it to your camera roll.':'');
   modal(`<p class="font-display text-lg font-bold">Your video is ready</p><video src="${url}" controls playsinline class="mx-auto mt-3 max-h-[52vh] rounded-xl"></video><div class="mt-3 grid gap-2">${can?`<button class="btn btn-p" data-act="vshare">↗ Share Video</button>`:''}<a href="${url}" download="${v.name}" data-act="download-feedback" class="btn ${can?'':'btn-p'} inline-block">⬇ Save video</a><button class="btn" data-act="copycap">📋 Copy caption</button><button class="btn" data-act="shareimg" data-i="${v.i||0}">🖼 Share image instead</button></div><p class="mt-2 text-xs text-white/50">${note}</p>`);
 }
 function showVideoBlocked(v){
  if(MODAL_URL)URL.revokeObjectURL(MODAL_URL);
- const url=MODAL_URL=URL.createObjectURL(v.blob);v.url=url;LV=v;const webm=v.type==='video/webm';
+  const url=MODAL_URL=URL.createObjectURL(v.blob);v.url=url;LV=v;const webm=v.type.toLowerCase().startsWith('video/webm');
   modal(`<p class="font-display text-lg font-bold">Can’t share this video</p><p class="mt-1 text-sm text-white/70">${webm?'This browser records WebM, which many apps reject.':'This browser can’t attach video files to the share sheet.'} Save the video and attach it manually, or share the PNG with the caption.</p><video src="${url}" controls playsinline class="mx-auto mt-3 max-h-[45vh] rounded-xl"></video><div class="mt-3 grid gap-2"><a href="${url}" download="${v.name}" data-act="download-feedback" class="btn btn-p inline-block">⬇ Save video</a><button class="btn" data-act="copycap">📋 Copy caption</button><button class="btn" data-act="shareimg" data-i="${v.i||0}">🖼 Share image instead</button></div>${mobile?'<p class="mt-2 text-xs text-white/45">Long-press the video to save it to your camera roll.</p>':''}`);
 }
 async function shareVideo(){
@@ -875,7 +883,7 @@ async function exportVideo(mode,at){
   await lockScreen();
    /* Advance one exact virtual frame per draw; slow devices may take longer, but never jump over entrances. */
    const fps=24,framesPerSlide=per/1000*fps,totalFrames=dur/1000*fps,tail=450;
-   rec.start(250);
+    const recordingStarted=performance.now();rec.start();
    let lastDraw=0,frame=0,tailAt=0;
    const capture=()=>{if(manual)track.requestFrame()};
    const draw=()=>{
@@ -898,7 +906,8 @@ async function exportVideo(mode,at){
    fallback=setInterval(()=>{if(cancelled)return;const now=performance.now();if(now-lastDraw>=1000/fps){lastDraw=now;if(!draw()){clearInterval(fallback);fallback=0}}},100);
   /* Watchdog: never leave the progress modal stuck forever. */
    guard=setTimeout(()=>{if(!cancelled&&rec&&rec.state!=='inactive'){try{rec.stop()}catch(e){}}},dur*3+tail+10000);
-   await Promise.race([stopped,new Promise(r=>setTimeout(r,dur*3+tail+15000))]);
+    await Promise.race([stopped,new Promise(r=>setTimeout(r,dur*3+tail+15000))]);
+    var recordingDuration=performance.now()-recordingStarted;
   if(VC===myVC)VC=null;
   if(fallback)clearInterval(fallback);fallback=0;
   if(guard)clearTimeout(guard);guard=0;
@@ -907,8 +916,9 @@ async function exportVideo(mode,at){
  if(my!==videoReq)return;
  hideModal();
  if(cancelled)return toast('Video export cancelled');
- const type=mt.split(';')[0],blob=new Blob(ch,{type});if(!blob.size)return bad();
- const ext=type==='video/mp4'?'mp4':'webm',name=(single?`anidna-slide-${idx+1}`:'anidna-wrapped')+'.'+ext;
+  const type=rec.mimeType||mt;let blob=new Blob(ch,{type});if(!blob.size)return bad();
+  if(type.toLowerCase().startsWith('video/webm'))try{blob=new Blob([fixWebmDuration(await blob.arrayBuffer(),recordingDuration||dur)],{type})}catch(e){}
+  const mime=type.toLowerCase(),ext=mime.includes('mp4')?'mp4':mime.includes('matroska')||mime.includes('mkv')?'mkv':'webm',name=(single?`anidna-slide-${idx+1}`:'anidna-wrapped')+'.'+ext;
  LV={blob,type,name,url:null,ver,mode:single?'slide':'reel',idx:single?idx:0,i:single?idx:0};
  showVideoReady(LV);
 }
