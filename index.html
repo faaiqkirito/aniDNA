@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AniDNA — Your Anime Identity Card</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://graphql.anilist.co">
+<link rel="preconnect" href="https://s4.anilist.co" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif'],display:['"Space Grotesk"','Inter','sans-serif']}}}}</script>
@@ -47,6 +50,7 @@
   <section id="result">
    <div class="glass p-5 sm:p-6 flex flex-col items-center gap-5">
     <p id="meta" class="text-sm text-white/60 text-center"></p>
+    <p id="archline" class="text-sm text-white/70 text-center hidden"></p>
     <div id="stats" class="grid w-full grid-cols-2 gap-2.5"></div>
     <div class="flex flex-col items-center gap-2"><p class="text-xs text-white/50">Preview &amp; export any slide:</p><div id="pills" class="flex gap-2" aria-label="Choose slide"><button class="pl" data-sel="0" disabled>1</button><button class="pl" data-sel="1" disabled>2</button><button class="pl" data-sel="2" disabled>3</button><button class="pl" data-sel="3" disabled>4</button><button class="pl" data-sel="4" disabled>5</button><button class="pl" data-sel="5" disabled>6</button></div></div>
     <div id="slot" style="width:min(100%,300px);aspect-ratio:9/16;container-type:inline-size"></div>
